@@ -785,10 +785,10 @@ footer {visibility: hidden;}
        background-repeat:no-repeat; background-position: right bottom; background-size: cover; opacity:.9;}
 .hero-t {position:relative; font-size: 1.9rem; font-weight: 800; letter-spacing:.3px; color:#fff !important;}
 .hero-t:after {content:""; display:block; width:64px; height:4px; border-radius:4px; background:#FFB020; margin-top:8px;}
-.hero-s {position:relative; color:#A9BEE6 !important; font-size:.96rem; margin-top:10px;}
-.chips {position:relative; margin-top:12px;}
-.chip {display:inline-block; background: rgba(59,130,246,.18); border:1px solid rgba(96,165,250,.45);
-       color:#CFE0FF !important; padding: 4px 12px; border-radius: 999px; font-size:.78rem; margin: 0 6px 6px 0; font-weight:600;}
+.hero-s {position:relative; color:#FFFFFF !important; font-size:1.02rem; font-weight:600; margin-top:10px;}
+.chips {position:relative; margin-top:14px;}
+.chip {display:inline-block; padding: 6px 14px; border-radius: 999px; font-size:.92rem; margin: 0 8px 8px 0;
+       font-weight:700; letter-spacing:.2px; background:#06122E; border:1.5px solid #FFB020; color:#FFFFFF !important;}
 /* KPI কার্ড */
 .kpi {position:relative; overflow:hidden; padding: 16px 18px; border-radius: 16px; margin-bottom: 12px; min-height: 112px;
       background: linear-gradient(160deg,#14305F,#0F2447); border: 1px solid rgba(90,140,230,.28);
@@ -1456,21 +1456,34 @@ with t_dr:
         v = pm
         if f_day != "সব দিন":
             v = v[v["Date"].dt.date == f_day]
-        if f_line != "সব Line":
-            v = v[v["Line"] == f_line]
         if q.strip():
             ql = q.strip().lower()
             v = v[v["Product Name"].str.lower().str.contains(ql, regex=False)
                   | v["Batch No"].str.lower().str.contains(ql, regex=False)]
+        v_all_lines = v  # সব Line মিলিয়ে (Line ফিল্টারের আগে) — % হিসাবের জন্য
+        if f_line != "সব Line":
+            v = v[v["Line"] == f_line]
 
         if v.empty:
             st.warning("এই ফিল্টারে কিছু পাওয়া যায়নি।")
         else:
+            _line_sel = f_line != "সব Line"
             k = st.columns(4)
             kpi(k[0], "রান / এন্ট্রি", f"{len(v):,}", f"{v['Date'].nunique()} দিন", 0)
             kpi(k[1], "Batch সংখ্যা", f"{nb(v['Batch No'])}", "আলাদা Batch No", 1)
             kpi(k[2], "Product", f"{v['Product Name'].nunique()}", "আলাদা Product", 2)
             kpi(k[3], "মোট Output", fmt_full(v["Output"].sum()), f"{v['Hours'].sum():,.1f} ঘণ্টা", 3)
+            if _line_sel:
+                # Primary ও Secondary — প্রতিটির নিজের মোট Output-এর মধ্যে এই Line-এর %
+                _stages = [s_ for s_ in ("Primary", "Secondary") if s_ in set(v["Stage"])]
+                _stages += [s_ for s_ in sorted(set(v["Stage"])) if s_ not in _stages]
+                kp = st.columns(max(len(_stages), 2))
+                for _i, _stg in enumerate(_stages):
+                    _out = v.loc[v["Stage"] == _stg, "Output"].sum()
+                    _tot = v_all_lines.loc[v_all_lines["Stage"] == _stg, "Output"].sum()
+                    _pct = (_out / _tot * 100) if _tot > 0 else 0
+                    kpi(kp[_i], f"{_stg} · Line {f_line}", f"{_pct:.1f}%",
+                        f"{_stg} মোট {fmt_full(_tot)}-এর মধ্যে {fmt_full(_out)}", 1 if _stg == "Primary" else 2)
 
             sec_title("দৈনিক রিপোর্ট (Batch, Start ও End সময়সহ)")
             rt = run_table(v)
