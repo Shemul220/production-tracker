@@ -597,6 +597,27 @@ def achievement(df):
     return df.loc[m, "Output"].sum() / df.loc[m, "Actual Capacity"].sum() * 100
 
 
+SHIFT_HOURS = 12  # একটা শিফটের Planned সময় (ঘণ্টা): A = 06:00–18:00, D = 18:00–06:00
+
+
+def oee_calc(df):
+    """OEE (Quality ছাড়া) = Availability × Performance।
+    Availability = মোট চলার ঘণ্টা ÷ (Line×দিন×শিফট × 12 ঘণ্টা)
+    Performance  = Output ÷ প্রত্যাশিত Output (Actual Capacity, না থাকলে Std Capacity × Hours)
+    ফেরত: (oee, availability, performance) — হিসাব সম্ভব না হলে None।"""
+    if df is None or len(df) == 0:
+        return None, None, None
+    shifts = df[["Date", "Line", "Shift"]].drop_duplicates().shape[0]
+    planned = shifts * SHIFT_HOURS
+    hrs = df["Hours"].sum()
+    avail = min(hrs / planned, 1.0) * 100 if planned > 0 and hrs > 0 else None
+    exp = df["Actual Capacity"].where(df["Actual Capacity"] > 0, df["Std Capacity"] * df["Hours"])
+    m = exp > 0
+    perf = df.loc[m, "Output"].sum() / exp[m].sum() * 100 if m.any() else None
+    oee = avail * perf / 100 if avail is not None and perf is not None else None
+    return oee, avail, perf
+
+
 def summarize(df, by):
     d = df.assign(_oc=df["Output"].where(df["Actual Capacity"] > 0),
                   _cap=df["Actual Capacity"].where(df["Actual Capacity"] > 0))
@@ -1484,6 +1505,21 @@ with t_dr:
                     _pct = (_out / _tot * 100) if _tot > 0 else 0
                     kpi(kp[_i], f"{_stg} · Line {f_line}", f"{_pct:.1f}%",
                         f"{_stg} মোট {fmt_full(_tot)}-এর মধ্যে {fmt_full(_out)}", 1 if _stg == "Primary" else 2)
+
+            # OEE (Quality ছাড়া) — Stage অনুযায়ী; Line/দিন বাছলে সেই Line/দিনেরটা
+            _os = [s_ for s_ in ("Primary", "Secondary") if s_ in set(v["Stage"])]
+            _os += [s_ for s_ in sorted(set(v["Stage"])) if s_ not in _os]
+            if _os:
+                ko = st.columns(max(len(_os), 2))
+                for _i, _stg in enumerate(_os):
+                    _oee, _av, _pf = oee_calc(v[v["Stage"] == _stg])
+                    _lab = f"OEE · {_stg}" + (f" · Line {f_line}" if _line_sel else "")
+                    if _oee is None:
+                        kpi(ko[_i], _lab, "-", "Std Capacity / সময়ের তথ্য নেই", 3)
+                    else:
+                        kpi(ko[_i], _lab, f"{_oee:.1f}%",
+                            f"Availability {_av:.1f}% × Performance {_pf:.1f}%", 0 if _stg == "Primary" else 3)
+                st.caption("OEE = Availability × Performance (Quality/reject বাদ)। Planned সময় = প্রতি শিফট ১২ ঘণ্টা।")
 
             sec_title("দৈনিক রিপোর্ট (Batch, Start ও End সময়সহ)")
             rt = run_table(v)
