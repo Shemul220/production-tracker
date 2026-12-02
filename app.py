@@ -1520,6 +1520,17 @@ with t_dr:
                         kpi(ko[_i], _lab, f"{_oee:.1f}%",
                             f"Availability {_av:.1f}% × Performance {_pf:.1f}%", 0 if _stg == "Primary" else 3)
                 st.caption("OEE = Availability × Performance (Quality/reject বাদ)। Planned সময় = প্রতি শিফট ১২ ঘণ্টা।")
+                with st.expander("🔍 OEE হিসাব যাচাই করুন (Performance কম কেন)"):
+                    _d = v[["Date", "Stage", "Line", "Shift", "Product Name", "Hours", "Output",
+                            "Std Capacity", "Actual Capacity"]].copy()
+                    _d["Expected"] = _d["Actual Capacity"].where(_d["Actual Capacity"] > 0,
+                                                                  _d["Std Capacity"] * _d["Hours"])
+                    _d["Perf %"] = (_d["Output"] / _d["Expected"] * 100).where(_d["Expected"] > 0).round(1)
+                    _d["Date"] = _d["Date"].dt.strftime("%d %b %Y")
+                    st.caption("Expected = Actual Capacity (না থাকলে Std Capacity × Hours)। Perf % = Output ÷ Expected। "
+                               "সবচেয়ে কম Perf % আগে দেখাচ্ছে।")
+                    st.dataframe(_d.sort_values("Perf %", na_position="last"), use_container_width=True,
+                                 hide_index=True, height=320)
 
             sec_title("দৈনিক রিপোর্ট (Batch, Start ও End সময়সহ)")
             rt = run_table(v)
