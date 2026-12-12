@@ -500,9 +500,265 @@ def done_prepare(df):
     return d
 
 
+# =====================================================================
+# Below 45 Days Product Status: বাংলা Remarks ও ফাইল পড়া
+# =====================================================================
+B45_COLS = ["Product Code", "Product Name", "Primary Packing line", "Standard Batch Size", "Forecast Curr.Month",
+            "Day Coverage", "Fact. Stock Quar", "Days with QRN", "Total SFG/WIP", "Production completion date",
+            "Product Category", "Reason for Shortage", "Remarks", "As Of", "File Summary"]
+
+BN_MONTHS = {"jan": "জানুয়ারি", "feb": "ফেব্রুয়ারি", "mar": "মার্চ", "apr": "এপ্রিল", "may": "মে", "jun": "জুন",
+             "jul": "জুলাই", "aug": "আগস্ট", "sep": "সেপ্টেম্বর", "oct": "অক্টোবর", "nov": "নভেম্বর", "dec": "ডিসেম্বর"}
+_DATE_RE = (r"(\d{1,2})\s*[-\s]\s*((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))[a-z]*\.?\s*[-'’\s]*\s*(\d{4}|\d{2})?(?!\d)")
+
+
+def bn_date(m):
+    """regex match (day, month, year?) → '10 ডিসেম্বর 2026' (বছর না থাকলে বাদ)।"""
+    d, mo, y = m.group(1), m.group(2).lower(), m.group(3)
+    mo_bn = BN_MONTHS.get(mo)
+    if not mo_bn:
+        return m.group(0)
+    out = f"{int(d)} {mo_bn}"
+    if y:
+        out += f" {2000 + int(y) if len(y) == 2 else int(y)}"
+    return out
+
+
+def bn_dates_in(text):
+    return re.sub(_DATE_RE, bn_date, text, flags=re.I)
+
+
+_ENG_BN_REASON = {"priority": "অগ্রাধিকার পণ্য", "capacity constraint": "মেশিনের ক্ষমতা সীমিত",
+                  "material shortage": "উপকরণের ঘাটতি", "pv": "PV Batch (Process Validation)", "other": "অন্যান্য"}
+
+
+def bn_reason(r):
+    r = (r or "").strip()
+    return _ENG_BN_REASON.get(r.lower(), r)
+
+
+def _machine_bn(name):
+    name = re.sub(r"^(the|a)\s+", "", name.strip(), flags=re.I)
+    name = re.sub(r"\s*machine\s*$", "", name, flags=re.I).strip()
+    return f"{name} মেশিন" if name else "মেশিন"
+
+
+def _split_lines(text):
+    out = []
+    for l in str(text or "").split("\n"):
+        l = l.strip()
+        if not l:
+            continue
+        numbered = re.match(r"^\d+\s*[.)]\s*", l)
+        l = re.sub(r"^\d+\s*[.)]\s*", "", l).strip()
+        if out and (re.search(r"(engaged with|engaged in)\s*$", out[-1], re.I)):
+            out[-1] = out[-1] + " " + l      # আগের লাইন "engaged with" এ শেষ → এই লাইন তার বাকি অংশ
+        elif out and not numbered and len(out) >= 1 and re.search(r"[,:]\s*$", out[-1]):
+            out[-1] = out[-1] + " " + l
+        else:
+            out.append(l)
+    return out
+
+
+def _tr_line(l):
+    """একটা ইংরেজি Remarks লাইন → (বাংলা লাইন, অবস্থা-কোড)। চেনা না গেলে (None, None)।"""
+    s = l.strip()
+    low = s.lower()
+    D = _DATE_RE
+    m = re.search(r"packing running\.?\s*document\s+will be submitted on\s+(" + D + ")", s, re.I)
+    if m:
+        return f"▶️ Packing চলছে। Document {bn_dates_in(m.group(1))} তারিখে জমা হবে।", "running"
+    if re.search(r"packing at gnu has been completed", low):
+        m = re.search(D, s, re.I)
+        return ("✅ GNU তে Packing শেষ" + (f", document {bn_dates_in(m.group(0))} তারিখে জমা হয়েছে।" if m else "।")), "done"
+    if low.startswith("packing completed") or low.startswith("packing complete"):
+        m = re.search(r"submitted on\s+(" + D + ")", s, re.I)
+        if m:
+            past = re.search(r"have been|has been|was submitted", low)
+            return (f"✅ Packing শেষ। Document {bn_dates_in(m.group(1))} তারিখে "
+                    + ("জমা হয়েছে।" if past else "জমা হবে।")), "done"
+        return "✅ Packing শেষ।", "done"
+    if re.match(r"product (is|was) ready (for )?packing", low):
+        m = re.search(r"from\s*(" + D + ")", s, re.I)
+        b = re.search(r"\(([\d,\-\s]+)\)\s*\.?$", s)
+        txt = "📦 Packing এর জন্য প্রস্তুত"
+        if m:
+            txt += f" ({bn_dates_in(m.group(1))} থেকে)"
+        if b:
+            txt += f", Batch {b.group(1).strip()}"
+        return txt + "।", "ready"
+    if re.match(r"need batch dispense", low):
+        return "⏳ Batch Dispense করা দরকার।", "dispense"
+    if re.search(r"top foil short", low):
+        return "⚠️ পরের Batch থেকে Top foil এর ঘাটতি।", "short"
+    if re.search(r"wip quantity kept for govt", low):
+        m = re.search(r"\(([^)]*short[^)]*)\)", s, re.I)
+        extra = f" ({m.group(1).replace('is short', 'এর ঘাটতি')})" if m else ""
+        return f"🏛️ WIP পরিমাণ সরকারি সরবরাহের জন্য রাখা আছে{extra}।", "govt"
+    if re.search(r"bulk .*transferred to sdu", low):
+        return "🚚 Bulk পণ্য Packaging এর জন্য SDU তে পাঠানো হয়েছে।", "ready"
+    if re.search(r"pv batch was dispensed at gnu", low):
+        return ("🧪 PV Batch GNU তে Dispense হয়েছে। ধাপে ধাপে test result দেখে তারপর পরের ধাপে যাওয়ার কথা।"), "pv"
+    if re.search(r"out of operation since", low):
+        m = re.match(r"^(.*?)\s+(?:was|is|has been)\s+out of operation since", s, re.I)
+        dates = [bn_dates_in(x.group(0)) for x in re.finditer(D, s, re.I)]
+        due = re.search(r"due to\s+(.+?)(?:\.\s|\.?$)", s, re.I)
+        inst = re.match(r"the installation of (?:the )?(?:new )?(.+?)\.?$", due.group(1).strip(), re.I) if due else None
+        reason = ""
+        if inst:
+            reason = f" ({_machine_bn(inst.group(1))} বসানোর কারণে)"
+        elif due:
+            reason = f" (কারণ: {due.group(1).strip(' .')})"
+        mc = re.sub(r"^(\d+)\s+", lambda x: x.group(1) + " নং ", m.group(1)) if m else "মেশিন"
+        has_to = re.search(r"since\s*" + D + r"\s*to\s*" + D, s, re.I)
+        if has_to and len(dates) >= 2:
+            txt = f"🛠️ {mc} {dates[0]} থেকে {dates[1]} পর্যন্ত বন্ধ ছিল{reason}।"
+        else:
+            txt = f"🛠️ {mc} {dates[0] if dates else ''} থেকে বন্ধ আছে{reason}।"
+            tent = re.search(r"tentative completion date[^.]*?is\s*(" + D + ")", s, re.I)
+            if tent:
+                txt += f" ইনস্টলেশন শেষ হওয়ার সম্ভাব্য তারিখ {bn_dates_in(tent.group(1))}।"
+        return txt, "machine"
+    if re.search(r"packing complet\w*", low):
+        m = re.search(r"submitted on\s+(" + D + ")", s, re.I)
+        if m:
+            past = re.search(r"have been|has been|was submitted", low)
+            return (f"✅ Packing শেষ। Document {bn_dates_in(m.group(1))} তারিখে " + ("জমা হয়েছে।" if past else "জমা হবে।")), "done"
+    m = re.match(r"^document\s+(?:have|has) been submitted on\s+(" + D + ")", s, re.I)
+    if m:
+        return f"📄 Document {bn_dates_in(m.group(1))} তারিখে জমা হয়েছে।", "done"
+    if re.search(r"new source of (.+?) has been received", s, re.I):
+        src = re.search(r"new source of (.+?) has been received", s, re.I).group(1)
+        t = f"🧪 নতুন source ({src}) পাওয়া গেছে"
+        if re.search(r"existing stock is n[i]?ll", low):
+            t += "; বর্তমান stock নেই"
+        if "will commence soon" in low:
+            t += "; PV Batch (Source Validation) শীঘ্রই শুরু হবে"
+        return t + "।", "pv"
+    if re.search(r"narcotic item", low):
+        n = re.search(r"narcotic item\s+(.+?)\s+was short", s, re.I)
+        av = re.search(r"available on:?\s*(" + D + ")", s, re.I)
+        grn = re.search(r"grn date is\s*:?\s*(" + D + ")", s, re.I)
+        rel = re.search(r"tentative release date:?\s*(" + D + ")", s, re.I)
+        t = f"⚠️ Narcotic item {n.group(1) if n else ''} সরবরাহে ঘাটতি ছিল।"
+        if av:
+            t += f" {bn_dates_in(av.group(1))} তারিখে পাওয়া যাবে"
+        if grn:
+            t += f", GRN তারিখ {bn_dates_in(grn.group(1))}"
+        if "narcotics authority" in low:
+            t += " (Narcotics Authority এর অনুমতি লাগবে)"
+        if rel:
+            t += f"। সম্ভাব্য release: {bn_dates_in(rel.group(1))}"
+        return t + "।", "short"
+    if re.search(r"wip quantity kept for export", low):
+        return "📤 WIP পরিমাণ Export order এর জন্য রাখা আছে।", "govt"
+    if re.search(r"next batch will be source validation", low):
+        return "🧪 পরের Batch হবে Source Validation।", "pv"
+    if re.search(r"batch has been manufactured and packed at gnu", low):
+        return "🏭 Batch GNU তে তৈরি ও Packing হয়েছে।", "done"
+    if re.search(r"manufactured at gnu", low):
+        m = re.search(r"received in bsu on\s+(" + D + ")", s, re.I)
+        return "🏭 Product GNU তে তৈরি হয়েছে" + (f" এবং {bn_dates_in(m.group(1))} তারিখে BSU তে পৌঁছেছে।" if m else "।"), "ready"
+    if re.search(r"pruning listed product", low):
+        return "✂️ Pruning (তালিকা ছাঁটাই) এর পণ্য; মজুত কাঁচামাল ব্যবহারের জন্য মাসিক চাহিদা দেওয়া হয়েছে।", "govt"
+    if re.search(r"pv batch as new", low):
+        return "🧪 নতুন পণ্য হিসেবে PV Batch।", "pv"
+    m = re.match(r"^(.+?)\s+is short\.?$", s, re.I)
+    if m and "machine" not in low:
+        return f"⚠️ {m.group(1)} এর ঘাটতি।", "short"
+    m = re.match(r"^(?P<m>.+?)\s+(?:is|was)\s+(?:currently\s+)?engaged\s+(?:with|in)\s+(?P<r>.+)$", s, re.I | re.S)
+    if m or re.search(r"machine\s+(?:is|was)\s+\w", low):
+        if not m:
+            m = re.match(r"^(?P<m>.+?machine)\s+(?:is|was)\s+(?P<r>.+)$", s, re.I | re.S)
+        if m:
+            rest = m.group("r").strip()
+            occ = re.search(r"\(?\s*occupancy of this machine is\s*(\d+)\s*%\s*against monthly demand of\s*([A-Za-z]{3})[A-Za-z]*[^\d)]{0,3}(\d{2})?\s*\)?\.?", rest, re.I)
+            occ_txt = ""
+            if occ:
+                rest = rest.replace(occ.group(0), "").strip()
+                mo = BN_MONTHS.get(occ.group(2).lower(), occ.group(2))
+                n = int(occ.group(1))
+                occ_txt = f" মেশিনের চাপ {n}% ({mo} মাসের চাহিদা অনুযায়ী" + (", ক্ষমতার চেয়ে বেশি" if n > 100 else "") + ")।"
+            rest = re.sub(r"^(?:the compression of|other shortlisted products:?|export products:?|urgent export products:?)\s*", "",
+                          rest, flags=re.I).strip(" .")
+            return f"🔧 {_machine_bn(m.group('m'))} অন্য পণ্যে ব্যস্ত: {rest}।{occ_txt}", "machine"
+    return None, None
+
+
+_STATUS = {  # অগ্রাধিকার: বড় সংখ্যা = প্রক্রিয়ায় বেশি এগিয়ে
+    "done": (6, "✅ Packing শেষ"), "running": (5, "▶️ Packing চলছে"), "ready": (4, "📦 Packing এর জন্য প্রস্তুত"),
+    "dispense": (3, "⏳ Batch Dispense দরকার"), "pv": (3, "🧪 PV Batch"), "machine": (2, "🔧 মেশিন ব্যস্ত"),
+    "short": (2, "⚠️ উপকরণের ঘাটতি"), "govt": (2, "🏛️ সরকারি সরবরাহের জন্য WIP")}
+
+
+def bn_remarks(text):
+    """ইংরেজি Remarks → (অবস্থা, বাংলা Remarks)। লাইন ধরে ধরে অনুবাদ; না চিনলে ইংরেজি লাইন ➜ 📝 চিহ্নসহ রাখা হয়।"""
+    lines = _split_lines(text)
+    if not lines:
+        return "—", "—"
+    out, codes = [], []
+    for i, l in enumerate(lines, 1):
+        bn, code = _tr_line(l)
+        if bn is None:
+            bn = "📝 " + l
+        else:
+            codes.append(code)
+        out.append(f"{i}. {bn}" if len(lines) > 1 else bn)
+    best = max(codes, key=lambda c: _STATUS[c][0]) if codes else None
+    return (_STATUS[best][1] if best else "ℹ️ বিস্তারিত দেখুন"), "\n".join(out)
+
+
+def is_b45_wb(wb):
+    """Below 45 Days Product Status ফাইল: কোনো শিটের প্রথম ১২ সারিতে 'Product Code' ও 'Day Coverage' হেডার।"""
+    for ws in wb.worksheets[:3]:
+        for r in ws.iter_rows(min_row=1, max_row=12, values_only=True):
+            cells = {str(c).strip().lower() for c in r if c is not None}
+            if "product code" in cells and "day coverage" in cells:
+                return True
+    return False
+
+
+def parse_b45(wb):
+    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম (As Of = ফাইলের শিরোনামের তারিখ, File Summary = উপরের সারাংশ)।"""
+    for ws in wb.worksheets:
+        rows = [tuple(r) for r in ws.iter_rows(values_only=True)]
+        hdr = next((i for i, r in enumerate(rows[:15])
+                    if {"product code", "day coverage"} <= {str(c).strip().lower() for c in r if c is not None}), None)
+        if hdr is None:
+            continue
+        head_txt = " ".join(str(c) for r in rows[:hdr] for c in r if c is not None)
+        m = re.search(_DATE_RE, head_txt, re.I)
+        asof = ""
+        if m:
+            y = m.group(3)
+            asof = f"{int(m.group(1)):02d} {m.group(2).title()} " + (str(2000 + int(y)) if y and len(y) == 2 else (y or ""))
+        summ = []
+        for r in rows[:hdr]:
+            cells = [c for c in r if c is not None and str(c).strip()]
+            for i, c in enumerate(cells[:-1]):
+                if str(c).strip().lower().startswith("below") and str(c).strip().endswith(":"):
+                    summ.append(f"{str(c).strip()} {str(cells[i + 1]).strip()}")
+        names = {str(c).strip().lower(): i for i, c in enumerate(rows[hdr]) if c is not None}
+        out = []
+        for r in rows[hdr + 1:]:
+            def g(col):
+                i = names.get(col.lower())
+                return r[i] if i is not None and i < len(r) else None
+            code, nm = g("Product Code"), g("Product Name")
+            if code is None and nm is None:
+                continue
+            rec = {c: g(c) for c in B45_COLS[:-2]}
+            rec["Product Code"] = txt(code)
+            rec["Product Name"] = txt(nm)
+            rec["As Of"], rec["File Summary"] = asof, " | ".join(summ)
+            out.append(rec)
+        return pd.DataFrame(out, columns=B45_COLS)
+    return pd.DataFrame(columns=B45_COLS)
+
+
 @st.cache_data(show_spinner="ফাইল পড়া হচ্ছে...")
 def load_files(files):
-    prod, tgt, bat, exp, expraw, expdone, errors = [], [], [], [], [], [], []
+    prod, tgt, bat, exp, expraw, expdone, b45, errors = [], [], [], [], [], [], [], []
     for name, data in files:
         try:
             wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
@@ -517,10 +773,15 @@ def load_files(files):
                     exp.append(x.parse("Export Orders").reindex(columns=EXPORT_COLS))
                 if "Export Complete" in x.sheet_names:
                     expdone.append(x.parse("Export Complete").reindex(columns=EXPORT_DONE_COLS))
+                if "Below 45" in x.sheet_names:
+                    b45.append(x.parse("Below 45").reindex(columns=B45_COLS))
                 continue
             if any(n.strip().lower().startswith("current export order") for n in wb.sheetnames):
                 exp.append(pd.DataFrame(parse_export(wb), columns=EXPORT_COLS))  # Export Order Status ফাইল
                 expraw.append(parse_export_raw(wb))
+                continue
+            if is_b45_wb(wb):  # Below 45 Days Product Status ফাইল
+                b45.append(parse_b45(wb))
                 continue
             if is_export_done_wb(wb):  # Export Complete Batch ফাইল (Export Order থেকে আলাদা)
                 expdone.append(pd.DataFrame(parse_export_done(wb), columns=EXPORT_DONE_COLS))
@@ -552,7 +813,9 @@ def load_files(files):
     # একাধিক Export ফাইল থাকলে সবচেয়ে শেষেরটা (নতুন আপলোড) নেওয়া হয়, যাতে পুরনো/নতুন ভার্সন দ্বিগুণ না হয়
     X = exp[-1] if exp else pd.DataFrame(columns=EXPORT_COLS)
     XD = expdone[-1] if expdone else pd.DataFrame(columns=EXPORT_DONE_COLS)
-    return {"prod": P, "tgt": T, "bat": B, "exp": X, "expraw": (expraw[-1] if expraw else {}), "expdone": XD}, errors
+    B45 = b45[-1] if b45 else pd.DataFrame(columns=B45_COLS)
+    return {"prod": P, "tgt": T, "bat": B, "exp": X, "expraw": (expraw[-1] if expraw else {}), "expdone": XD,
+            "b45": B45}, errors
 
 
 # ---------- হিসাব ----------
@@ -600,10 +863,30 @@ def achievement(df):
 SHIFT_HOURS = 12  # একটা শিফটের Planned সময় (ঘণ্টা): A = 06:00–18:00, D = 18:00–06:00
 
 
-def oee_calc(df):
+def build_ref_speed(full):
+    """প্রতি (Stage, Line, Product)-এর সেরা বাস্তব গতি (ঘণ্টায় Output) — ডেটার ৯০তম পার্সেন্টাইল।
+    শুধু ২+ ঘণ্টার run ধরা হয় (ছোট run বাদ)। কোনো Line+Product-এ ৩টার কম run থাকলে Product-ভিত্তিক গতি।"""
+    d = full[(full["Hours"] >= 2) & (full["Output"] > 0)].copy()
+    d["rate"] = d["Output"] / d["Hours"]
+    q90 = lambda x: x.quantile(0.9)
+    g1 = d.groupby(["Stage", "Line", "Product Name"])["rate"].agg(n="count", r=q90).reset_index()
+    g2 = d.groupby(["Stage", "Product Name"])["rate"].agg(n="count", r=q90).reset_index()
+    lp = {(r.Stage, r.Line, r._3): r.r for r in g1.rename(columns={"Product Name": "_3"}).itertuples() if r.n >= 3}
+    pp = {(r.Stage, r._2): r.r for r in g2.rename(columns={"Product Name": "_2"}).itertuples() if r.n >= 3}
+    return lp, pp
+
+
+def ideal_rate(df, ref):
+    lp, pp = ref
+    return pd.Series([lp.get((a, b, c), pp.get((a, c), float("nan")))
+                      for a, b, c in zip(df["Stage"], df["Line"], df["Product Name"])], index=df.index)
+
+
+def oee_calc(df, ref, mode="best"):
     """OEE (Quality ছাড়া) = Availability × Performance।
     Availability = মোট চলার ঘণ্টা ÷ (Line×দিন×শিফট × 12 ঘণ্টা)
-    Performance  = Output ÷ প্রত্যাশিত Output (Actual Capacity, না থাকলে Std Capacity × Hours)
+    Performance  = mode "best": Output ÷ (সেরা বাস্তব গতি × Hours)
+                   mode "std" : Output ÷ (Actual Capacity, না থাকলে Std Capacity × Hours) — Excel-এর মান ঠিক হলে
     ফেরত: (oee, availability, performance) — হিসাব সম্ভব না হলে None।"""
     if df is None or len(df) == 0:
         return None, None, None
@@ -611,7 +894,10 @@ def oee_calc(df):
     planned = shifts * SHIFT_HOURS
     hrs = df["Hours"].sum()
     avail = min(hrs / planned, 1.0) * 100 if planned > 0 and hrs > 0 else None
-    exp = df["Actual Capacity"].where(df["Actual Capacity"] > 0, df["Std Capacity"] * df["Hours"])
+    if mode == "std":
+        exp = df["Actual Capacity"].where(df["Actual Capacity"] > 0, df["Std Capacity"] * df["Hours"])
+    else:
+        exp = ideal_rate(df, ref) * df["Hours"]
     m = exp > 0
     perf = df.loc[m, "Output"].sum() / exp[m].sum() * 100 if m.any() else None
     oee = avail * perf / 100 if avail is not None and perf is not None else None
@@ -1158,6 +1444,8 @@ def file_family(name):
     s = re.sub(r"\.[^.]+$", "", name).lower()
     if "export" in s and "order" in s:  # Export Order ফাইলের নাম তারিখ সহ বদলালেও একই ধরন
         return "exportorderstatus"
+    if "below" in s and "45" in s:  # Below 45 Days ফাইলের নামের তারিখ (10-Dec-26) বদলালেও একই ধরন
+        return "below45days"
     s = re.sub(r"\(\d+\)|[-_ ]copy", "", s)
     s = re.sub(r"\d{1,2}[_.\-/ ]\d{1,2}[_.\-/ ]\d{2,4}", "", s)
     return re.sub(r"[^a-z0-9\u0980-\u09ff]+", "", s)
@@ -1165,6 +1453,15 @@ def file_family(name):
 
 def name_date(name):
     """ফাইলের নামের শেষ তারিখ (dd_mm_yy) — না থাকলে None।"""
+    mn = re.findall(r"(\d{1,2})[_.\-\s]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[_.\-'\s]*(\d{2,4})", name, re.I)
+    if mn:  # 10-Dec-26 ধরনের তারিখ
+        dd, mo, yy = mn[-1]
+        try:
+            return date(int(yy) + 2000 if int(yy) < 100 else int(yy),
+                        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].index(mo.lower()) + 1,
+                        int(dd))
+        except ValueError:
+            pass
     m = re.findall(r"(\d{1,2})[_.\-](\d{1,2})[_.\-](\d{2,4})", name)
     if not m:
         return None
@@ -1367,13 +1664,16 @@ def _span(df, label):
 
 
 hero("Primary &amp; Secondary Packaging · Daily Target vs Output · Batch Release",
-     [c for c in (_span(prod, "📊 Production"), _span(tgt, "🎯 Target"), _span(bat, "📦 Batch")) if c])
+     [c for c in (_span(prod, "📊 Production"), _span(tgt, "🎯 Target"), _span(bat, "📦 Batch"),
+                  (f"⏳ Below 45: {D['b45']['As Of'].dropna().iloc[0]}"
+                   if len(D.get("b45", [])) and D["b45"]["As Of"].notna().any() else None)) if c])
 fl = st.session_state.pop("flash", None)
 if fl:
     (st.success if fl[0] == "ok" else st.error)(fl[1])
 st.toggle("🖱️ চার্ট জুম/মুভ চালু করুন (স্ক্রল করার সময় বন্ধ রাখুন)", key="chart_edit")
 st.toggle("🎨 রঙিন টেবিল (বোল্ড হেডার)", value=True, key="color_tbl")
-labels = ["📊 Production", "📋 Daily Report", "🎯 Target vs Output", "📦 Batch Release", "🚢 Export Order"]
+labels = ["📊 Production", "📋 Daily Report", "🎯 Target vs Output", "📦 Batch Release", "🚢 Export Order",
+          "⏳ Below 45 Days"]
 _pend_n = 0
 if is_admin:
     if gh_ready():
@@ -1383,7 +1683,7 @@ if is_admin:
             _pend_n = 0
     labels += ["➕ নতুন এন্ট্রি", "🗂️ ডেটা", "👥 ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
 tabs = st.tabs(labels)
-t1, t_dr, t2, t3, t_ex = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4]
+t1, t_dr, t2, t3, t_ex, t_b45 = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4], tabs[5]
 
 # =====================================================================
 # Production
@@ -1507,28 +1807,40 @@ with t_dr:
                         f"{_stg} মোট {fmt_full(_tot)}-এর মধ্যে {fmt_full(_out)}", 1 if _stg == "Primary" else 2)
 
             # OEE (Quality ছাড়া) — Stage অনুযায়ী; Line/দিন বাছলে সেই Line/দিনেরটা
+            _ref = build_ref_speed(prod)
+            _mode_lbl = st.radio("OEE-র Performance যেভাবে হিসাব হবে",
+                                 ["সেরা বাস্তব গতি (ডেটা থেকে)", "Excel-এর Std Capacity"],
+                                 horizontal=True, key="oee_mode")
+            _mode = "std" if _mode_lbl.startswith("Excel") else "best"
             _os = [s_ for s_ in ("Primary", "Secondary") if s_ in set(v["Stage"])]
             _os += [s_ for s_ in sorted(set(v["Stage"])) if s_ not in _os]
             if _os:
                 ko = st.columns(max(len(_os), 2))
                 for _i, _stg in enumerate(_os):
-                    _oee, _av, _pf = oee_calc(v[v["Stage"] == _stg])
+                    _oee, _av, _pf = oee_calc(v[v["Stage"] == _stg], _ref, _mode)
                     _lab = f"OEE · {_stg}" + (f" · Line {f_line}" if _line_sel else "")
                     if _oee is None:
-                        kpi(ko[_i], _lab, "-", "Std Capacity / সময়ের তথ্য নেই", 3)
+                        kpi(ko[_i], _lab, "-", "গতি/সময়ের তথ্য যথেষ্ট নেই", 3)
                     else:
                         kpi(ko[_i], _lab, f"{_oee:.1f}%",
                             f"Availability {_av:.1f}% × Performance {_pf:.1f}%", 0 if _stg == "Primary" else 3)
-                st.caption("OEE = Availability × Performance (Quality/reject বাদ)। Planned সময় = প্রতি শিফট ১২ ঘণ্টা।")
+                st.caption("OEE = Availability × Performance (Quality/reject বাদ)। Planned সময় = প্রতি শিফট ১২ ঘণ্টা। "
+                           + ("Performance = Output ÷ (ওই Product-এর সেরা বাস্তব গতি × Hours)।" if _mode == "best"
+                            else "Performance = Output ÷ Expected (Excel-এর Actual Capacity, না থাকলে Std Capacity × Hours)।"))
                 with st.expander("🔍 OEE হিসাব যাচাই করুন (Performance কম কেন)"):
                     _d = v[["Date", "Stage", "Line", "Shift", "Product Name", "Hours", "Output",
                             "Std Capacity", "Actual Capacity"]].copy()
-                    _d["Expected"] = _d["Actual Capacity"].where(_d["Actual Capacity"] > 0,
-                                                                  _d["Std Capacity"] * _d["Hours"])
+                    if _mode == "std":
+                        _d["Expected"] = _d["Actual Capacity"].where(_d["Actual Capacity"] > 0,
+                                                                      _d["Std Capacity"] * _d["Hours"]).round(0)
+                        st.caption("Expected = Actual Capacity (না থাকলে Std Capacity × Hours)। Perf % = Output ÷ Expected।")
+                    else:
+                        _d["সেরা গতি/ঘণ্টা"] = ideal_rate(_d, _ref).round(0)
+                        _d["Expected"] = (_d["সেরা গতি/ঘণ্টা"] * _d["Hours"]).round(0)
+                        st.caption("সেরা গতি = ওই Line+Product-এর ২+ ঘণ্টার run গুলোর ঘণ্টাপ্রতি Output-এর ৯০তম পার্সেন্টাইল "
+                                   "(কমপক্ষে ৩টা run লাগে, না থাকলে Product-ভিত্তিক)। Perf % = Output ÷ Expected।")
                     _d["Perf %"] = (_d["Output"] / _d["Expected"] * 100).where(_d["Expected"] > 0).round(1)
                     _d["Date"] = _d["Date"].dt.strftime("%d %b %Y")
-                    st.caption("Expected = Actual Capacity (না থাকলে Std Capacity × Hours)। Perf % = Output ÷ Expected। "
-                               "সবচেয়ে কম Perf % আগে দেখাচ্ছে।")
                     st.dataframe(_d.sort_values("Perf %", na_position="last"), use_container_width=True,
                                  hide_index=True, height=320)
 
@@ -1933,6 +2245,174 @@ def render_export_done(XD):
     st.download_button("⬇️ এই তালিকা CSV", csv_bytes(t), "export_complete_batch.csv", mime="text/csv")
 
 
+# ---------- Below 45 Days Product Status ----------
+B45_BANDS = [  # (উপরের সীমা, ইমোজি, নাম, ব্যাকগ্রাউন্ড, লেখা)
+    (10, "🔴", "খুবই জরুরি (১০ দিনের কম)", "#fecaca", "#7f1d1d"),
+    (20, "🟠", "ঝুঁকিতে (১০–২০ দিন)", "#fed7aa", "#7c2d12"),
+    (30, "🟡", "সতর্ক (২০–৩০ দিন)", "#fef08a", "#713f12"),
+    (999, "🟢", "নজরে রাখুন (৩০–৪৫ দিন)", "#bbf7d0", "#14532d")]
+B45_BAND_COLOR = {"🔴 ১০ দিনের কম": "#ef4444", "🟠 ১০–২০ দিন": "#f97316", "🟡 ২০–৩০ দিন": "#eab308", "🟢 ৩০–৪৫ দিন": "#22c55e"}
+B45_BAND_SHORT = ["🔴 ১০ দিনের কম", "🟠 ১০–২০ দিন", "🟡 ২০–৩০ দিন", "🟢 ৩০–৪৫ দিন"]
+
+
+def b45_band(v):
+    if pd.isna(v):
+        return 3
+    for i, (lim, *_r) in enumerate(B45_BANDS):
+        if v < lim:
+            return i
+    return 3
+
+
+def b45_prepare(B):
+    d = B.reindex(columns=B45_COLS).copy()
+    for c in ("Standard Batch Size", "Forecast Curr.Month", "Day Coverage", "Fact. Stock Quar", "Days with QRN", "Total SFG/WIP"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d["Product Code"] = d["Product Code"].fillna("-").astype(str)
+    d["Product Name"] = d["Product Name"].fillna("-").astype(str)
+    d["Primary Packing line"] = d["Primary Packing line"].fillna("-").astype(str).str.strip().replace("", "-")
+    d["Product Category"] = d["Product Category"].map(lambda x: "-" if (pd.isna(x) or str(x).strip() in ("", "0")) else str(x).strip())
+    d["Reason for Shortage"] = d["Reason for Shortage"].map(lambda x: "-" if pd.isna(x) or not str(x).strip() else str(x).strip())
+    d["Production completion date"] = d["Production completion date"].map(
+        lambda x: "-" if pd.isna(x) or not str(x).strip() else re.sub(r"\s*\n\s*", " ; ", str(x).strip()))
+    d["Remarks"] = d["Remarks"].map(lambda x: "" if pd.isna(x) else str(x))
+    d["Band"] = d["Day Coverage"].map(b45_band)
+    tr = d["Remarks"].map(bn_remarks)
+    d["অবস্থা"] = tr.map(lambda t: t[0])
+    d["বাংলা Remarks"] = tr.map(lambda t: t[1])
+    d["কারণ (বাংলা)"] = d["Reason for Shortage"].map(bn_reason)
+    return d.sort_values(["Day Coverage", "Product Name"], na_position="last").reset_index(drop=True)
+
+
+def b45_table_html(d, height=680):
+    from html import escape as esc
+    heads = [("Product", "#7dd3fc"), ("Day Coverage", "#fca5a5"), ("Line · Category", "#fde047"),
+             ("মজুত ও পরিকল্পনা", "#f9a8d4"), ("Production শেষ", "#cbd5e1"), ("Shortage এর কারণ", "#fdba74"),
+             ("অবস্থা", "#86efac"), ("বাংলা Remarks", "#6ee7b7"), ("Remarks (English)", "#cbd5e1")]
+    css = ("<style>.b45w{overflow:auto;border:1px solid #94a3b8;border-radius:10px;background:#fff;max-height:%dpx}"
+           ".b45w table{border-collapse:separate;border-spacing:0;font-size:.84rem;color:#0f172a;min-width:100%%}"
+           ".b45w th{position:sticky;top:0;z-index:3;text-align:left;padding:.5rem .7rem;font-weight:800;white-space:nowrap;"
+           "border-bottom:2px solid #475569;color:#0f172a}"
+           ".b45w td{padding:.5rem .7rem;border-bottom:1px solid rgba(15,23,42,.16);vertical-align:top;color:#0f172a}"
+           ".b45w td.w{white-space:nowrap}"
+           ".b45w td.rm{min-width:360px;max-width:480px;white-space:normal;line-height:1.5}"
+           ".b45w td.mid{min-width:200px;line-height:1.55}"
+           ".b45w th.s,.b45w td.s{position:sticky;left:0;z-index:2;min-width:170px;max-width:210px;white-space:normal;"
+           "box-shadow:2px 0 0 rgba(15,23,42,.2)}.b45w th.s{z-index:4}"
+           ".b45w .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-weight:800;white-space:nowrap;font-size:.92rem}"
+           ".b45w .bd{display:inline-block;padding:3px 9px;border-radius:8px;font-weight:700;background:#e0e7ff;color:#1e1b4b;white-space:nowrap}"
+           ".b45w .sm{font-size:.76rem;opacity:.85}"
+           "</style>") % height
+    th = "".join(f'<th class="{"s" if i == 0 else ""}" style="background:{c}">{esc(h)}</th>' for i, (h, c) in enumerate(heads))
+    rows = []
+    num = lambda v: "-" if pd.isna(v) else fmt_full(v)
+    for r in d.to_dict("records"):
+        b = B45_BANDS[int(r["Band"])]
+        bg, fg = b[3], b[4]
+        dcv, qrn = r["Day Coverage"], r["Days with QRN"]
+        dc = "-" if pd.isna(dcv) else f"{dcv:.1f}"
+        qd = "-" if pd.isna(qrn) else f"{qrn:.1f}"
+        eng = esc(r["Remarks"]).replace("\n", "<br>") if r["Remarks"] else "-"
+        bn = esc(r["বাংলা Remarks"]).replace("\n", "<br>")
+        rows.append(
+            "<tr>"
+            f'<td class="s" style="background:#fff;border-left:7px solid {fg}"><b>{esc(r["Product Name"])}</b>'
+            f'<br><span class="sm">{esc(r["Product Code"])}</span></td>'
+            f'<td class="w" style="background:#fff"><span class="pill" style="background:{bg};color:{fg}">{b[1]} {dc} দিন</span>'
+            f'<br><span class="sm">QRN সহ {qd} দিন</span></td>'
+            f'<td class="w" style="background:#fef9c3"><b>{esc(r["Primary Packing line"])}</b>'
+            f'<br><span class="sm">Category: {esc(r["Product Category"])}</span></td>'
+            f'<td class="mid w" style="background:#fdf2f8"><span class="sm">Std Batch:</span> <b>{num(r["Standard Batch Size"])}</b>'
+            f'<br><span class="sm">Forecast (মাস):</span> <b>{num(r["Forecast Curr.Month"])}</b>'
+            f'<br><span class="sm">Fact. Stock Quar:</span> <b>{num(r["Fact. Stock Quar"])}</b>'
+            f'<br><span class="sm">SFG / WIP:</span> <b>{num(r["Total SFG/WIP"])}</b></td>'
+            f'<td class="w" style="background:#f1f5f9">{esc(r["Production completion date"])}</td>'
+            f'<td style="background:#ffedd5;min-width:130px">{esc(r["Reason for Shortage"])}'
+            f'<br><span class="sm">{esc(r["কারণ (বাংলা)"])}</span></td>'
+            f'<td style="background:#dcfce7"><span class="bd">{esc(r["অবস্থা"])}</span></td>'
+            f'<td class="rm" style="background:#ecfdf5">{bn}</td>'
+            f'<td class="rm" style="background:#f8fafc">{eng}</td>'
+            "</tr>")
+    return f'{css}<div class="b45w"><table><thead><tr>{th}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+
+
+def render_b45(B):
+    if B is None or B.empty:
+        st.info("Below 45 Days Product Status ফাইলটা আপলোড করুন (বা GitHub-এর data ফোল্ডারে দিন)। "
+                "ফাইলের নামের তারিখ বদলালেও নতুন ফাইল আগেরটার জায়গায় বসে যাবে।")
+        return
+    asof = str(B["As Of"].dropna().iloc[0]) if B["As Of"].notna().any() else ""
+    summ = str(B["File Summary"].dropna().iloc[0]) if B["File Summary"].notna().any() else ""
+    d = b45_prepare(B)
+    st.markdown(f'<div class="sec">⏳ Below 45 Days — Product এর মজুত ক’দিন চলবে'
+                + (f' · <span style="color:#FFB020">{asof} এর অবস্থা</span>' if asof else "") + "</div>", unsafe_allow_html=True)
+
+    n = lambda lim: int((d["Day Coverage"] < lim).sum())
+    k = st.columns(4)
+    kpi(k[0], "🔴 Below 10 দিন", f"{n(10)}", "খুবই জরুরি Product", 0)
+    kpi(k[1], "🟠 Below 20 দিন", f"{n(20)}", "১০ দিনের কমসহ", 1)
+    kpi(k[2], "🟡 Below 30 দিন", f"{n(30)}", "২০ দিনের কমসহ", 2)
+    kpi(k[3], "🟢 Below 45 দিন", f"{n(46)}", "ফাইলের মোট তালিকা", 3)
+    if summ:
+        st.caption(f"📄 ফাইলের উপরের সারাংশে লেখা আছে: {summ}। এই পেজের সংখ্যাগুলো নিচের তালিকার সারি গুনে বের করা, "
+                   "তাই ফাইলের সারাংশের সাথে না মিললে সেটা ফাইলের নিজের হিসাবের পার্থক্য।")
+
+    with st.expander("ℹ️ কীভাবে পড়বেন"):
+        st.markdown(
+            "- **Day Coverage:** ওই Product এর বর্তমান মজুত আর Forecast অনুযায়ী আর কত দিন চলবে। যত কম, তত জরুরি।\n"
+            "- **রঙ:** 🔴 ১০ দিনের কম · 🟠 ১০–২০ দিন · 🟡 ২০–৩০ দিন · 🟢 ৩০–৪৫ দিন।\n"
+            "- **Fact. Stock Quar / QRN সহ Days:** Quarantine এ থাকা stock এবং সেটা যোগ করলে কত দিন চলবে।\n"
+            "- **অবস্থা:** Remarks পড়ে বের করা মূল পরিস্থিতি (Packing শেষ / Packing এর জন্য প্রস্তুত / Batch Dispense দরকার / মেশিন ব্যস্ত)।\n"
+            "- **বাংলা Remarks:** ইংরেজি Remarks এর বাংলা রূপ। যে লাইন চেনা যায়নি সেটা ইংরেজিতেই 📝 চিহ্নসহ রাখা হয়েছে।")
+
+    f1, f2 = st.columns(2)
+    band_pick = f1.radio("Day Coverage", ["সব"] + B45_BAND_SHORT, horizontal=True, key="b45_band")
+    lines = ["সব"] + sorted(d["Primary Packing line"].unique())
+    line_pick = f2.selectbox("Packing Line", lines, key="b45_line")
+    g1, g2, g3 = st.columns(3)
+    cats = ["সব"] + sorted(d["Product Category"].unique())
+    cat_pick = g1.selectbox("Category", cats, key="b45_cat")
+    rsn = ["সব"] + sorted(d["Reason for Shortage"].unique())
+    rsn_pick = g2.selectbox("Shortage এর কারণ", rsn, key="b45_rsn",
+                            format_func=lambda x: x if x == "সব" else f"{x} · {bn_reason(x)}")
+    sts = ["সব"] + sorted(d["অবস্থা"].unique())
+    st_pick = g3.selectbox("অবস্থা", sts, key="b45_st")
+    q = st.text_input("🔍 Product নাম বা Code খুঁজুন", key="b45_q")
+
+    v = d
+    if band_pick != "সব":
+        v = v[v["Band"] == B45_BAND_SHORT.index(band_pick)]
+    if line_pick != "সব":
+        v = v[v["Primary Packing line"] == line_pick]
+    if cat_pick != "সব":
+        v = v[v["Product Category"] == cat_pick]
+    if rsn_pick != "সব":
+        v = v[v["Reason for Shortage"] == rsn_pick]
+    if st_pick != "সব":
+        v = v[v["অবস্থা"] == st_pick]
+    if q.strip():
+        ql = q.strip().lower()
+        v = v[v["Product Name"].str.lower().str.contains(ql, regex=False) | v["Product Code"].str.lower().str.contains(ql, regex=False)]
+
+    cc = v.assign(Bn=v["Band"].map(lambda i: B45_BAND_SHORT[int(i)])).groupby(["Primary Packing line", "Bn"]).size().reset_index(name="Product")
+    if len(cc):
+        order = cc.groupby("Primary Packing line")["Product"].sum().sort_values().index.tolist()
+        fig = px.bar(cc, x="Product", y="Primary Packing line", color="Bn", orientation="h", color_discrete_map=B45_BAND_COLOR,
+                     category_orders={"Primary Packing line": order, "Bn": B45_BAND_SHORT},
+                     title="Packing Line অনুযায়ী Product সংখ্যা (রঙ = Day Coverage)", labels={"Bn": "Day Coverage"})
+        show(fig, 60 + 46 * len(order) + 60)
+
+    sec_title(f"Product তালিকা ({len(v)}টা) — কম Day Coverage আগে")
+    if v.empty:
+        st.warning("এই ফিল্টারে কোনো Product নেই।")
+    else:
+        st.markdown(b45_table_html(v), unsafe_allow_html=True)
+        out = v[["Product Code", "Product Name", "Primary Packing line", "Standard Batch Size", "Forecast Curr.Month",
+                 "Day Coverage", "Fact. Stock Quar", "Days with QRN", "Total SFG/WIP", "Production completion date",
+                 "Product Category", "Reason for Shortage", "কারণ (বাংলা)", "অবস্থা", "Remarks", "বাংলা Remarks"]].copy()
+        st.download_button("⬇️ এই তালিকা CSV", csv_bytes(out), "below_45_days.csv", mime="text/csv")
+
+
 with t_ex:
     E = D.get("exp")
     XD = D.get("expdone")
@@ -2111,11 +2591,14 @@ with t_ex:
                 cdf(g, extra=raw_style(g), hide_index=True, height=560)
                 st.download_button("⬇️ এই শিট CSV", csv_bytes(g), f"{sh}.csv", mime="text/csv")
 
+with t_b45:
+    render_b45(D.get("b45"))
+
 # =====================================================================
 # শুধু Admin: নতুন এন্ট্রি ও ডেটা
 # =====================================================================
 if is_admin:
-    with tabs[5]:
+    with tabs[6]:
         with st.form("entry", clear_on_submit=True):
             a, b, c = st.columns(3)
             stage = a.selectbox("Stage", ["Secondary", "Primary"])
@@ -2178,7 +2661,7 @@ if is_admin:
                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             st.caption("স্থায়ী করতে এই ফাইলটা GitHub-এর data ফোল্ডারে আপলোড করুন।")
 
-    with tabs[6]:
+    with tabs[7]:
         sec_title("লোড হওয়া ফাইল")
         st.write(", ".join(n for n, _ in files) or "কোনো ফাইল নেই")
         k = st.columns(4)
@@ -2202,6 +2685,9 @@ if is_admin:
             cdf(bat[BATCH_COLS], hide_index=True)
         with st.expander("Export Order ডেটা"):
             cdf(D.get("exp", pd.DataFrame(columns=EXPORT_COLS)), hide_index=True)
+        with st.expander("Below 45 Days ডেটা"):
+            cdf(D.get("b45", pd.DataFrame(columns=B45_COLS)).drop(columns=["As Of", "File Summary"], errors="ignore"),
+                hide_index=True)
         with st.expander("Export Complete Batch ডেটা"):
             cdf(D.get("expdone", pd.DataFrame(columns=EXPORT_DONE_COLS)), hide_index=True)
         buf = io.BytesIO()
@@ -2213,6 +2699,9 @@ if is_admin:
                 f.to_excel(xw, sheet_name=name, index=False)
             ex_ = D.get("exp", pd.DataFrame(columns=EXPORT_COLS)).reindex(columns=EXPORT_COLS)
             ex_.to_excel(xw, sheet_name="Export Orders", index=False)
+            b45_ = D.get("b45", pd.DataFrame(columns=B45_COLS))
+            if len(b45_):
+                b45_.reindex(columns=B45_COLS).to_excel(xw, sheet_name="Below 45", index=False)
             xd_ = D.get("expdone", pd.DataFrame(columns=EXPORT_DONE_COLS)).reindex(columns=EXPORT_DONE_COLS)
             xd_.to_excel(xw, sheet_name="Export Complete", index=False)
         st.download_button("⬇️ সব ডেটা Excel (ব্যাকআপ)", buf.getvalue(), "all_data.xlsx",
@@ -2221,7 +2710,7 @@ if is_admin:
     # -----------------------------------------------------------------
     # ইউজার অনুমোদন ও ব্যবস্থাপনা
     # -----------------------------------------------------------------
-    with tabs[7]:
+    with tabs[8]:
         sec_title("ইউজার ও অনুমতি")
         if not gh_ready():
             st.warning("ইউজার তালিকা রাখতে Streamlit Secrets-এ [github] token ও repo লাগবে।")
