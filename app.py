@@ -1105,14 +1105,6 @@ st.markdown("""
         color:#E6EEFB;}
 header[data-testid="stHeader"] {background: transparent;}
 .stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {color:#E6EEFB;}
-/* টেবিলের হালকা রঙের cell-এ লেখা সবসময় গাঢ় থাকবে; dashboard-এর white text rule এখানে প্রযোজ্য নয় */
-.stApp .b45w table, .stApp .b45w th, .stApp .b45w td,
-.stApp .b45w th *, .stApp .b45w td * {color:#0f172a !important; opacity:1 !important;}
-.stApp .tbl-wrap table, .stApp .tbl-wrap th, .stApp .tbl-wrap td,
-.stApp .tbl-wrap th *, .stApp .tbl-wrap td * {color:#0f172a !important; opacity:1 !important;}
-.stApp .b45w .sm {color:#334155 !important; opacity:1 !important;}
-.stApp .b45w .pill {font-weight:800 !important;}
-
 /* ইনপুট ঘর: সব সময় হালকা ব্যাকগ্রাউন্ড ও গাঢ় লেখা (যে থিমেই হোক পড়া যায়) */
 .stApp div[data-baseweb="select"] > div, .stApp div[data-baseweb="input"], .stApp div[data-baseweb="base-input"],
 .stApp input, .stApp textarea {background:#EAF1FF !important;}
@@ -1167,14 +1159,7 @@ div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,1
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
 /* ট্যাব: আইকন ওপরে + নাম নিচে, কাচের মতো কার্ড; বাছাই করা ট্যাব নীল-সবুজ আভায় জ্বলজ্বলে */
 html body [role="tablist"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px; overflow: visible; height:auto;}
-/* Recover tabs if an older iframe navigation marked the native tablist hidden */
-html body [role="tablist"][data-bsu-nav="1"] {
-  position:relative !important; display:grid !important; width:100% !important;
-  height:auto !important; min-height:0 !important; overflow:visible !important;
-  opacity:1 !important; pointer-events:auto !important; margin:0 !important;
-  padding:8px 2px 14px !important; border:0 !important;
-}
-html body [role="tablist"] > div:not(:has(button)), html body div[data-baseweb="tab-highlight"], html body div[data-baseweb="tab-border"] {display:none;}
+html body div[data-baseweb="tab-highlight"], html body div[data-baseweb="tab-border"] {display:none !important;}
 html body button[role="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
       gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px; margin:0;
       background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
@@ -1220,6 +1205,83 @@ html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="t
       border-radius: 12px; font-weight: 800; border: 0; background:#FFB020;}
 .stButton > button p, .stDownloadButton > button p, div[data-testid="stFormSubmitButton"] > button p {color:#0B1730 !important;}
 div[data-testid="stForm"] {border: 1px solid rgba(90,140,230,.30); border-radius: 16px; background: rgba(15,36,71,.6);}
+
+/* ===== Navigation visibility recovery: keep native Streamlit tabs visible ===== */
+div[data-testid="stTabs"] {display:block !important; visibility:visible !important; opacity:1 !important; width:100% !important;}
+div[data-testid="stTabs"] [role="tablist"] {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:10px !important;
+  width:100% !important;
+  min-height:100px !important;
+  height:auto !important;
+  overflow:visible !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  padding:8px 2px 14px !important;
+  position:relative !important;
+  z-index:5 !important;
+}
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  min-width:0 !important;
+  min-height:94px !important;
+  height:auto !important;
+  padding:12px 6px !important;
+  margin:0 !important;
+  border:1px solid rgba(160,190,255,.38) !important;
+  border-radius:16px !important;
+  background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.045)) !important;
+  color:#EAF2FF !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+}
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] *,
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p {
+  color:#EAF2FF !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  text-align:center !important;
+  font-weight:800 !important;
+  line-height:1.25 !important;
+}
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] {
+  background:linear-gradient(145deg,#2563EB 0%,#06B6D4 100%) !important;
+  border:1px solid #7DE3FF !important;
+  box-shadow:0 0 22px rgba(34,211,238,.48),0 7px 18px rgba(0,0,0,.35) !important;
+}
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] *,
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] p {
+  color:#FFFFFF !important;
+}
+div[data-testid="stTabs"] [data-baseweb="tab-panel"] {visibility:visible !important; opacity:1 !important;}
+@media (max-width:640px) {
+  div[data-testid="stTabs"] [role="tablist"] {
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] {
+    min-height:82px !important;
+    padding:9px 3px !important;
+    border-radius:13px !important;
+  }
+  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p {
+    font-size:.78rem !important;
+  }
+}
+/* Below 45 table: force readable dark text in its light cells */
+.b45w table, .b45w th, .b45w td,
+.b45w th *, .b45w td * {
+  color:#0F172A !important;
+  opacity:1 !important;
+  visibility:visible !important;
+}
+.b45w .sm {color:#334155 !important; opacity:1 !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1793,87 +1855,10 @@ if fl:
     (st.success if fl[0] == "ok" else st.error)(fl[1])
 st.toggle("🖱️ চার্ট জুম/মুভ চালু করুন (স্ক্রল করার সময় বন্ধ রাখুন)", key="chart_edit")
 st.toggle("🎨 রঙিন টেবিল (বোল্ড হেডার)", value=True, key="color_tbl")
-# ---------- নেভিগেশন বার (আইকন-কার্ড) ----------
-NAV_HTML = r'''<style>
-html,body{margin:0;padding:0;background:transparent;font-family:"Noto Sans Bengali","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
-#nav{display:none;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px;padding:10px 12px 12px;border:1px solid rgba(148,180,220,.28);border-radius:18px;background:linear-gradient(145deg,rgba(32,48,72,.88),rgba(18,30,49,.82));box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)}
-.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:88px;padding:12px 6px;
-  border-radius:18px;border:1px solid rgba(160,190,255,.28);cursor:pointer;color:#DCE7FA;font:inherit;font-weight:800;font-size:14px;line-height:1.25;
-  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
-  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .15s,box-shadow .15s,background .15s}
-.card:hover{transform:translateY(-2px);border-color:rgba(160,210,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))}
-.card .ic{width:36px;height:36px;display:block}.card .ic svg{width:100%;height:100%;display:block}
-.card .tx{text-align:center}
-.card.on{color:#fff;border-color:#7DE3FF;background:linear-gradient(150deg,#2563EB 0%,#06B6D4 100%);
-  box-shadow:0 0 24px rgba(34,211,238,.55),0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
-.card.on::after{content:"";position:absolute;top:6px;left:50%;width:30px;height:4px;margin-left:-15px;border-radius:4px;background:#CFFAFE;box-shadow:0 0 10px #67E8F9}
-@media (max-width:900px){#nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{min-height:84px;padding:10px 4px;gap:6px;border-radius:14px;font-size:12.5px}
-  .card .ic{width:28px;height:28px}}
-</style>
-<div id="nav"></div>
-<script>
-(function(){
-  var LABELS=__LABELS__, BODIES=["<path d=\"M3 3v18h18\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4M12 16h4M8 11h.01M8 16h.01\"/>", "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "<path d=\"m7.5 4.27 9 5.15\"/><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>", "<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4M12 2v3\"/>", "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "<path d=\"M5 12h14M12 5v14\"/>", "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>", "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>"], COLORS=["#38BDF8", "#F87171", "#FB7185", "#FBBF24", "#2DD4BF", "#A78BFA", "#4ADE80", "#FBBF24", "#A5B4FC"];
-  var pdoc; try{ pdoc=window.parent.document; void pdoc.body; }catch(e){ return; }
-  var nav=document.getElementById('nav'), cards=[], built=false, last=-1, lastH=0;
-  function findList(){
-    var lists=pdoc.querySelectorAll('[role="tablist"]');
-    for(var i=0;i<lists.length;i++){
-      var b=lists[i].querySelectorAll('button[role="tab"]');
-      if(b.length===LABELS.length && (b[0].textContent||'').trim().indexOf(LABELS[0])===0) return lists[i];
-    }
-    return null;
-  }
-  function svg(i,sel){
-    var col=sel?'#FFFFFF':COLORS[i%COLORS.length];
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+BODIES[i%BODIES.length]+'</svg>';
-  }
-  function setActive(a){ cards.forEach(function(c,i){ var on=(i===a); c.classList.toggle('on',on); c.querySelector('.ic').innerHTML=svg(i,on); }); }
-  function build(){
-    LABELS.forEach(function(l,i){
-      var c=document.createElement('button'); c.type='button'; c.className='card';
-      c.innerHTML='<span class="ic"></span><span class="tx"></span>';
-      c.querySelector('.tx').textContent=l; c.querySelector('.ic').innerHTML=svg(i,false);
-      c.addEventListener('click',function(){
-        var list=findList(); if(!list) return;
-        var bs=list.querySelectorAll('button[role="tab"]'); if(bs[i]) bs[i].click(); last=i; setActive(i);
-      });
-      nav.appendChild(c); cards.push(c);
-    });
-    nav.style.display='grid';
-  }
-  function hideNative(list){
-    if(!pdoc.getElementById('bsu-nav-style')){
-      var st=pdoc.createElement('style'); st.id='bsu-nav-style';
-      st.textContent='[data-bsu-nav="1"]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}';
-      pdoc.head.appendChild(st);
-    }
-    list.setAttribute('data-bsu-nav','1');
-  }
-  function tick(){
-    var list=findList(); if(!list) return;
-    hideNative(list);
-    if(!built){ build(); built=true; }
-    var bs=list.querySelectorAll('button[role="tab"]'), a=-1;
-    for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute('aria-selected')==='true'){ a=i; break; } }
-    if(a>=0 && a!==last){ last=a; setActive(a); }
-    var h=nav.offsetHeight+8;
-    if(h!==lastH){ lastH=h; try{ window.frameElement.style.height=h+'px'; }catch(e){} }
-  }
-  setInterval(tick,400); tick();
-})();
-</script>'''
-
-
-def nav_bar(labels):
-    """ট্যাবের ওপরে আইকন-কার্ড বার। কার্ডে চাপলে আসল ট্যাব নিজে চাপা হয়। কিছু ব্যর্থ হলে আসল ট্যাবই (CSS-সাজানো) থাকে।"""
-    try:
-        import streamlit.components.v1 as components
-        components.html(NAV_HTML.replace("__LABELS__", json.dumps(labels, ensure_ascii=False)), height=118, scrolling=False)
-    except Exception:  # noqa: BLE001
-        pass
-
-
+# ---------- নেভিগেশন বার ----------
+# Streamlit-এর native tabs ব্যবহার করা হচ্ছে। আগের components.html iframe
+# মোবাইলে blank navigation তৈরি করছিল এবং native tablist-ও hide করছিল।
+# Global CSS-এ tab-card, icon, active glow ও mobile grid styling আগে থেকেই আছে।
 labels = ["Production", "Daily Report", "Target vs Output", "Batch Release", "Export Order", "Below 45 Days"]
 _pend_n = 0
 if is_admin:
@@ -1883,8 +1868,6 @@ if is_admin:
         except Exception:  # noqa: BLE001
             _pend_n = 0
     labels += ["নতুন এন্ট্রি", "ডেটা", "ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
-# Native Streamlit tabs are the visible navigation. Do not hide them behind
-# an iframe/JavaScript bridge: that bridge can fail and leave a blank navigation.
 tabs = st.tabs(labels)
 t1, t_dr, t2, t3, t_ex, t_b45 = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4], tabs[5]
 
@@ -2504,9 +2487,7 @@ def b45_table_html(d, height=680):
            "box-shadow:2px 0 0 rgba(15,23,42,.2)}.b45w th.s{z-index:4}"
            ".b45w .pill{display:inline-block;padding:3px 11px;border-radius:999px;font-weight:800;white-space:nowrap;font-size:.92rem}"
            ".b45w .bd{display:inline-block;padding:3px 9px;border-radius:8px;font-weight:700;background:#e0e7ff;color:#1e1b4b;white-space:nowrap}"
-           ".b45w .sm{font-size:.76rem;color:#334155!important;opacity:1!important}"
-           ".b45w td,.b45w td *{color:#0f172a!important;opacity:1!important}"
-           ".b45w th,.b45w th *{color:#0f172a!important;opacity:1!important}"
+           ".b45w .sm{font-size:.76rem;opacity:.85}"
            "</style>") % height
     th = "".join(f'<th class="{"s" if i == 0 else ""}" style="background:{c}">{esc(h)}</th>' for i, (h, c) in enumerate(heads))
     rows = []
