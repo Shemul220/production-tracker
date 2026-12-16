@@ -708,51 +708,109 @@ def bn_remarks(text):
     return (_STATUS[best][1] if best else "ℹ️ বিস্তারিত দেখুন"), "\n".join(out)
 
 
+# Excel header aliases: নতুন রিপোর্টে পুরোনো "Day Coverage" নামের বদলে "Days"
+# এবং কয়েকটি সংক্ষিপ্ত Header (Forecast, QRN, WIP) ব্যবহার করা হয়েছে।
+_B45_HEADER_ALIASES = {
+    "product code": "Product Code",
+    "product name": "Product Name",
+    "primary packing line": "Primary Packing line",
+    "primary packing line ": "Primary Packing line",
+    "standard batch size": "Standard Batch Size",
+    "batch size": "Standard Batch Size",
+    "forecast curr.month": "Forecast Curr.Month",
+    "forecast current month": "Forecast Curr.Month",
+    "forecast": "Forecast Curr.Month",
+    "day coverage": "Day Coverage",
+    "days": "Day Coverage",
+    "fact. stock quar": "Fact. Stock Quar",
+    "fact stock quar": "Fact. Stock Quar",
+    "qrn": "Fact. Stock Quar",
+    "days with qrn": "Days with QRN",
+    "total sfg/wip": "Total SFG/WIP",
+    "sfg / wip": "Total SFG/WIP",
+    "wip": "Total SFG/WIP",
+    "production completion date": "Production completion date",
+    "product category": "Product Category",
+    "reason for shortage": "Reason for Shortage",
+    "remarks": "Remarks",
+}
+
+
+def _b45_header_key(value):
+    if value is None:
+        return ""
+    s = re.sub(r"\s+", " ", str(value)).strip().lower()
+    return _B45_HEADER_ALIASES.get(s, s)
+
+
+def _b45_find_header(rows, limit=30):
+    required = {"Product Code", "Day Coverage"}
+    for i, row in enumerate(rows[:limit]):
+        mapped = {_b45_header_key(c) for c in row if c is not None}
+        if required.issubset(mapped):
+            return i
+    return None
+
+
 def is_b45_wb(wb):
-    """Below 45 Days Product Status ফাইল: কোনো শিটের প্রথম ১২ সারিতে 'Product Code' ও 'Day Coverage' হেডার।"""
-    for ws in wb.worksheets[:3]:
-        for r in ws.iter_rows(min_row=1, max_row=12, values_only=True):
-            cells = {str(c).strip().lower() for c in r if c is not None}
-            if "product code" in cells and "day coverage" in cells:
-                return True
+    """Below 45 Days workbook শনাক্ত করে; Day Coverage বা নতুন Days দুটোই গ্রহণ করে।"""
+    for ws in wb.worksheets:
+        rows = ws.iter_rows(min_row=1, max_row=min(ws.max_row or 1, 30), values_only=True)
+        if _b45_find_header(list(rows)) is not None:
+            return True
     return False
 
 
 def parse_b45(wb):
-    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম (As Of = ফাইলের শিরোনামের তারিখ, File Summary = উপরের সারাংশ)।"""
+    """Below 45 days ফাইল → canonical B45_COLS; নতুন/পুরোনো Excel header দুটোই সমর্থন করে।"""
     for ws in wb.worksheets:
         rows = [tuple(r) for r in ws.iter_rows(values_only=True)]
-        hdr = next((i for i, r in enumerate(rows[:15])
-                    if {"product code", "day coverage"} <= {str(c).strip().lower() for c in r if c is not None}), None)
+        hdr = _b45_find_header(rows, limit=30)
         if hdr is None:
             continue
+
         head_txt = " ".join(str(c) for r in rows[:hdr] for c in r if c is not None)
         m = re.search(_DATE_RE, head_txt, re.I)
         asof = ""
         if m:
             y = m.group(3)
-            asof = f"{int(m.group(1)):02d} {m.group(2).title()} " + (str(2000 + int(y)) if y and len(y) == 2 else (y or ""))
+            asof = f"{int(m.group(1)):02d} {m.group(2).title()} " + (
+                str(2000 + int(y)) if y and len(y) == 2 else (y or "")
+            )
+
         summ = []
-        for r in rows[:hdr]:
-            cells = [c for c in r if c is not None and str(c).strip()]
-            for i, c in enumerate(cells[:-1]):
-                if str(c).strip().lower().startswith("below") and str(c).strip().endswith(":"):
-                    summ.append(f"{str(c).strip()} {str(cells[i + 1]).strip()}")
-        names = {str(c).strip().lower(): i for i, c in enumerate(rows[hdr]) if c is not None}
+        for row in rows[:hdr]:
+            cells = [c for c in row if c is not None and str(c).strip()]
+            for i, cell in enumerate(cells[:-1]):
+                if str(cell).strip().lower().startswith("below") and str(cell).strip().endswith(":"):
+                    summ.append(f"{str(cell).strip()} {str(cells[i + 1]).strip()}")
+
+        # Header index → canonical column name. Unknown columns are ignored.
+        col_index = {}
+        for i, cell in enumerate(rows[hdr]):
+            key = _b45_header_key(cell)
+            if key in B45_COLS and key not in col_index:
+                col_index[key] = i
+
         out = []
-        for r in rows[hdr + 1:]:
-            def g(col):
-                i = names.get(col.lower())
-                return r[i] if i is not None and i < len(r) else None
-            code, nm = g("Product Code"), g("Product Name")
-            if code is None and nm is None:
+        for row in rows[hdr + 1:]:
+            def get_col(col):
+                i = col_index.get(col)
+                return row[i] if i is not None and i < len(row) else None
+
+            product_code, product_name = get_col("Product Code"), get_col("Product Name")
+            if product_code is None and product_name is None:
                 continue
-            rec = {c: g(c) for c in B45_COLS[:-2]}
-            rec["Product Code"] = txt(code)
-            rec["Product Name"] = txt(nm)
-            rec["As Of"], rec["File Summary"] = asof, " | ".join(summ)
+
+            rec = {col: get_col(col) for col in B45_COLS[:-2]}
+            rec["Product Code"] = txt(product_code)
+            rec["Product Name"] = txt(product_name)
+            rec["As Of"] = asof
+            rec["File Summary"] = " | ".join(summ)
             out.append(rec)
+
         return pd.DataFrame(out, columns=B45_COLS)
+
     return pd.DataFrame(columns=B45_COLS)
 
 
