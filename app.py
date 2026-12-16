@@ -1234,6 +1234,25 @@ button[data-baseweb="tab"] {
   opacity:1 !important;
   transform:none !important;
 }
+/* প্রতিটি Navigation tab আলাদা রঙে */
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(1),
+button[role="tab"]:nth-child(1) {background:linear-gradient(145deg,#1d4ed8,#2563eb) !important;border-color:#60a5fa !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(2),
+button[role="tab"]:nth-child(2) {background:linear-gradient(145deg,#0f766e,#0d9488) !important;border-color:#5eead4 !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(3),
+button[role="tab"]:nth-child(3) {background:linear-gradient(145deg,#92400e,#d97706) !important;border-color:#fcd34d !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(4),
+button[role="tab"]:nth-child(4) {background:linear-gradient(145deg,#6d28d9,#8b5cf6) !important;border-color:#c4b5fd !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(5),
+button[role="tab"]:nth-child(5) {background:linear-gradient(145deg,#9f1239,#e11d48) !important;border-color:#fda4af !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(6),
+button[role="tab"]:nth-child(6) {background:linear-gradient(145deg,#155e75,#0891b2) !important;border-color:#67e8f9 !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(7),
+button[role="tab"]:nth-child(7) {background:linear-gradient(145deg,#166534,#16a34a) !important;border-color:#86efac !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(8),
+button[role="tab"]:nth-child(8) {background:linear-gradient(145deg,#334155,#64748b) !important;border-color:#cbd5e1 !important;}
+div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(9),
+button[role="tab"]:nth-child(9) {background:linear-gradient(145deg,#9a3412,#ea580c) !important;border-color:#fdba74 !important;}
 div[data-testid="stTabs"] [role="tab"] *,
 div[data-testid="stTabs"] button[data-baseweb="tab"] *,
 button[role="tab"] *,
@@ -2573,7 +2592,8 @@ def b45_table_html(d, height=680):
            ".b45w table{border-collapse:separate;border-spacing:0;font-size:.84rem;color:#0f172a;min-width:100%%}"
            ".b45w th{position:sticky;top:0;z-index:3;text-align:left;padding:.5rem .7rem;font-weight:800;white-space:nowrap;"
            "border-bottom:2px solid #475569;color:#0f172a}"
-           ".b45w td{padding:.5rem .7rem;border-bottom:1px solid rgba(15,23,42,.16);vertical-align:top;color:#0f172a}"
+           ".b45w td{padding:.5rem .7rem;border-bottom:1px solid rgba(15,23,42,.16);vertical-align:top;color:#0f172a !important}"
+           ".b45w td *{color:#0f172a !important}"
            ".b45w td.w{white-space:nowrap}"
            ".b45w td.rm{min-width:360px;max-width:480px;white-space:normal;line-height:1.5}"
            ".b45w td.mid{min-width:200px;line-height:1.55}"
