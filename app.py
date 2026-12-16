@@ -1114,14 +1114,46 @@ div[data-testid="stPlotlyChart"] {background: linear-gradient(160deg,#122A55,#0E
       padding:8px 6px; border: 1px solid rgba(90,140,230,.28); box-shadow: 0 6px 18px rgba(0,0,0,.30); margin-bottom: 10px;}
 div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,140,230,.28); overflow:hidden;
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
-/* ট্যাব */
-div[data-baseweb="tab-list"] {gap: 8px; flex-wrap: wrap;}
+/* ট্যাব: বড়, রঙিন, স্পষ্ট নাম; বাছাই করা ট্যাব ভরাট রঙে */
+div[data-baseweb="tab-list"] {gap: 10px; flex-wrap: wrap; padding: 6px 0 12px;}
 div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] {display:none;}
-button[data-baseweb="tab"] {font-weight:700; padding: 9px 16px; border-radius: 12px;
-      background: rgba(255,255,255,.06); border: 1px solid rgba(96,165,250,.30);}
-button[data-baseweb="tab"][aria-selected="true"] {background:#FFB020; border-color:#FFB020;
-      box-shadow: 0 4px 14px rgba(255,176,32,.35);}
+button[data-baseweb="tab"] {height:auto; padding: 11px 20px; border-radius: 16px; border-width: 2px; border-style: solid;
+      background: rgba(255,255,255,.06); box-shadow: 0 3px 10px rgba(0,0,0,.25);}
+button[data-baseweb="tab"] p {font-size: 1.12rem !important; font-weight: 800 !important; color:#EAF2FF !important;
+      letter-spacing:.2px; white-space: nowrap;}
+button[data-baseweb="tab"][aria-selected="true"] {box-shadow: 0 6px 18px rgba(0,0,0,.40), 0 0 0 3px rgba(255,255,255,.22);}
 button[data-baseweb="tab"][aria-selected="true"] p {color:#0B1730 !important;}
+button[data-baseweb="tab"]:nth-of-type(1) {border-color:#60A5FA;}
+button[data-baseweb="tab"]:nth-of-type(1):hover {background:#60A5FA33;}
+button[data-baseweb="tab"]:nth-of-type(1)[aria-selected="true"] {background:#60A5FA; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(2) {border-color:#22D3EE;}
+button[data-baseweb="tab"]:nth-of-type(2):hover {background:#22D3EE33;}
+button[data-baseweb="tab"]:nth-of-type(2)[aria-selected="true"] {background:#22D3EE; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(3) {border-color:#4ADE80;}
+button[data-baseweb="tab"]:nth-of-type(3):hover {background:#4ADE8033;}
+button[data-baseweb="tab"]:nth-of-type(3)[aria-selected="true"] {background:#4ADE80; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(4) {border-color:#FFB020;}
+button[data-baseweb="tab"]:nth-of-type(4):hover {background:#FFB02033;}
+button[data-baseweb="tab"]:nth-of-type(4)[aria-selected="true"] {background:#FFB020; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(5) {border-color:#C4B5FD;}
+button[data-baseweb="tab"]:nth-of-type(5):hover {background:#C4B5FD33;}
+button[data-baseweb="tab"]:nth-of-type(5)[aria-selected="true"] {background:#C4B5FD; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(6) {border-color:#FB923C;}
+button[data-baseweb="tab"]:nth-of-type(6):hover {background:#FB923C33;}
+button[data-baseweb="tab"]:nth-of-type(6)[aria-selected="true"] {background:#FB923C; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(7) {border-color:#F472B6;}
+button[data-baseweb="tab"]:nth-of-type(7):hover {background:#F472B633;}
+button[data-baseweb="tab"]:nth-of-type(7)[aria-selected="true"] {background:#F472B6; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(8) {border-color:#2DD4BF;}
+button[data-baseweb="tab"]:nth-of-type(8):hover {background:#2DD4BF33;}
+button[data-baseweb="tab"]:nth-of-type(8)[aria-selected="true"] {background:#2DD4BF; border-color:#FFFFFF;}
+button[data-baseweb="tab"]:nth-of-type(9) {border-color:#A5B4FC;}
+button[data-baseweb="tab"]:nth-of-type(9):hover {background:#A5B4FC33;}
+button[data-baseweb="tab"]:nth-of-type(9)[aria-selected="true"] {background:#A5B4FC; border-color:#FFFFFF;}
+@media (max-width: 640px) {
+  button[data-baseweb="tab"] {padding: 9px 13px;}
+  button[data-baseweb="tab"] p {font-size: 1rem !important;}
+}
 /* বাটন */
 .stButton > button, .stDownloadButton > button, div[data-testid="stFormSubmitButton"] > button {
       border-radius: 12px; font-weight: 800; border: 0; background:#FFB020;}
