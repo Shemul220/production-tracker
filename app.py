@@ -1167,6 +1167,13 @@ div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,1
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
 /* ট্যাব: আইকন ওপরে + নাম নিচে, কাচের মতো কার্ড; বাছাই করা ট্যাব নীল-সবুজ আভায় জ্বলজ্বলে */
 html body [role="tablist"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px; overflow: visible; height:auto;}
+/* Recover tabs if an older iframe navigation marked the native tablist hidden */
+html body [role="tablist"][data-bsu-nav="1"] {
+  position:relative !important; display:grid !important; width:100% !important;
+  height:auto !important; min-height:0 !important; overflow:visible !important;
+  opacity:1 !important; pointer-events:auto !important; margin:0 !important;
+  padding:8px 2px 14px !important; border:0 !important;
+}
 html body [role="tablist"] > div:not(:has(button)), html body div[data-baseweb="tab-highlight"], html body div[data-baseweb="tab-border"] {display:none;}
 html body button[role="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
       gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px; margin:0;
@@ -1876,7 +1883,8 @@ if is_admin:
         except Exception:  # noqa: BLE001
             _pend_n = 0
     labels += ["নতুন এন্ট্রি", "ডেটা", "ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
-nav_bar(labels)
+# Native Streamlit tabs are the visible navigation. Do not hide them behind
+# an iframe/JavaScript bridge: that bridge can fail and leave a blank navigation.
 tabs = st.tabs(labels)
 t1, t_dr, t2, t3, t_ex, t_b45 = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4], tabs[5]
 
