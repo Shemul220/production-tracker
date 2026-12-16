@@ -1080,7 +1080,16 @@ header[data-testid="stHeader"] {background: transparent;}
 div[data-baseweb="popover"] ul, div[data-baseweb="popover"] li {background:#EAF1FF !important;}
 div[data-baseweb="popover"] li, div[data-baseweb="popover"] li * {color:#10224A !important;}
 div[data-baseweb="popover"] li:hover {background:#CFE0FF !important;}
-div[data-testid="stFileUploaderDropzone"] {background: rgba(255,255,255,.08); border: 1px dashed rgba(96,165,250,.5);}
+[data-testid="stFileUploaderDropzone"] {background: #16305F !important; border: 2px dashed #60A5FA !important; border-radius: 14px;}
+[data-testid="stFileUploaderDropzone"] button {background:#FFB020 !important; color:#0B1730 !important; font-weight:800 !important;
+      border:0 !important; border-radius:10px !important; opacity:1 !important;}
+[data-testid="stFileUploaderDropzone"] button *, [data-testid="stFileUploaderDropzone"] button p {color:#0B1730 !important; opacity:1 !important;}
+[data-testid="stFileUploaderDropzone"] small, [data-testid="stFileUploaderDropzone"] span,
+[data-testid="stFileUploaderDropzone"] div {color:#DCE7FA !important; opacity:1 !important;}
+[data-testid="stFileUploaderDropzone"] svg {fill:#DCE7FA !important; color:#DCE7FA !important;}
+[data-testid="stFileUploaderDropzone"] button svg {fill:#0B1730 !important; color:#0B1730 !important;}
+[data-testid="stFileUploaderFile"] {background: rgba(255,255,255,.08); border-radius: 10px;}
+[data-testid="stFileUploaderFileName"], [data-testid="stFileUploaderFile"] small {color:#EAF2FF !important;}
 section[data-testid="stSidebar"] {background: #0F2145;}
 .block-container {padding-top: 1rem; max-width: 1250px;}
 footer {visibility: hidden;}
@@ -1114,45 +1123,48 @@ div[data-testid="stPlotlyChart"] {background: linear-gradient(160deg,#122A55,#0E
       padding:8px 6px; border: 1px solid rgba(90,140,230,.28); box-shadow: 0 6px 18px rgba(0,0,0,.30); margin-bottom: 10px;}
 div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,140,230,.28); overflow:hidden;
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
-/* ট্যাব: বড়, রঙিন, স্পষ্ট নাম; বাছাই করা ট্যাব ভরাট রঙে */
-div[data-baseweb="tab-list"] {gap: 10px; flex-wrap: wrap; padding: 6px 0 12px;}
+/* ট্যাব: আইকন ওপরে + নাম নিচে, কাচের মতো কার্ড; বাছাই করা ট্যাব নীল-সবুজ আভায় জ্বলজ্বলে */
+div[data-baseweb="tab-list"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px;}
 div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] {display:none;}
-button[data-baseweb="tab"] {height:auto; padding: 11px 20px; border-radius: 16px; border-width: 2px; border-style: solid;
-      background: rgba(255,255,255,.06); box-shadow: 0 3px 10px rgba(0,0,0,.25);}
-button[data-baseweb="tab"] p {font-size: 1.12rem !important; font-weight: 800 !important; color:#EAF2FF !important;
-      letter-spacing:.2px; white-space: nowrap;}
-button[data-baseweb="tab"][aria-selected="true"] {box-shadow: 0 6px 18px rgba(0,0,0,.40), 0 0 0 3px rgba(255,255,255,.22);}
-button[data-baseweb="tab"][aria-selected="true"] p {color:#0B1730 !important;}
-button[data-baseweb="tab"]:nth-of-type(1) {border-color:#60A5FA;}
-button[data-baseweb="tab"]:nth-of-type(1):hover {background:#60A5FA33;}
-button[data-baseweb="tab"]:nth-of-type(1)[aria-selected="true"] {background:#60A5FA; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(2) {border-color:#22D3EE;}
-button[data-baseweb="tab"]:nth-of-type(2):hover {background:#22D3EE33;}
-button[data-baseweb="tab"]:nth-of-type(2)[aria-selected="true"] {background:#22D3EE; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(3) {border-color:#4ADE80;}
-button[data-baseweb="tab"]:nth-of-type(3):hover {background:#4ADE8033;}
-button[data-baseweb="tab"]:nth-of-type(3)[aria-selected="true"] {background:#4ADE80; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(4) {border-color:#FFB020;}
-button[data-baseweb="tab"]:nth-of-type(4):hover {background:#FFB02033;}
-button[data-baseweb="tab"]:nth-of-type(4)[aria-selected="true"] {background:#FFB020; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(5) {border-color:#C4B5FD;}
-button[data-baseweb="tab"]:nth-of-type(5):hover {background:#C4B5FD33;}
-button[data-baseweb="tab"]:nth-of-type(5)[aria-selected="true"] {background:#C4B5FD; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(6) {border-color:#FB923C;}
-button[data-baseweb="tab"]:nth-of-type(6):hover {background:#FB923C33;}
-button[data-baseweb="tab"]:nth-of-type(6)[aria-selected="true"] {background:#FB923C; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(7) {border-color:#F472B6;}
-button[data-baseweb="tab"]:nth-of-type(7):hover {background:#F472B633;}
-button[data-baseweb="tab"]:nth-of-type(7)[aria-selected="true"] {background:#F472B6; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(8) {border-color:#2DD4BF;}
-button[data-baseweb="tab"]:nth-of-type(8):hover {background:#2DD4BF33;}
-button[data-baseweb="tab"]:nth-of-type(8)[aria-selected="true"] {background:#2DD4BF; border-color:#FFFFFF;}
-button[data-baseweb="tab"]:nth-of-type(9) {border-color:#A5B4FC;}
-button[data-baseweb="tab"]:nth-of-type(9):hover {background:#A5B4FC33;}
-button[data-baseweb="tab"]:nth-of-type(9)[aria-selected="true"] {background:#A5B4FC; border-color:#FFFFFF;}
+button[data-baseweb="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px;
+      background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+      border: 1px solid rgba(160,190,255,.28); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10);
+      transition: transform .15s, box-shadow .15s, background .15s;}
+button[data-baseweb="tab"]:hover {transform: translateY(-2px); border-color: rgba(160,210,255,.7);
+      background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,.06));}
+button[data-baseweb="tab"] p {margin:0; text-align:center; font-size: 1.02rem !important; font-weight: 800 !important;
+      color:#DCE7FA !important; letter-spacing:.2px; line-height:1.2;}
+button[data-baseweb="tab"][aria-selected="true"] {background: linear-gradient(150deg, #2563EB 0%, #06B6D4 100%);
+      border-color: #7DE3FF; box-shadow: 0 0 24px rgba(34,211,238,.55), 0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);}
+button[data-baseweb="tab"][aria-selected="true"] p {color:#FFFFFF !important;}
+button[data-baseweb="tab"][aria-selected="true"]::after {content:""; position:absolute; top:6px; left:50%; width:30px; height:4px;
+      margin-left:-15px; border-radius:4px; background:#CFFAFE; box-shadow:0 0 10px #67E8F9;}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]::before {content:""; display:block; width:36px; height:36px;
+      background-repeat:no-repeat; background-position:center; background-size:contain;}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(1)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2338BDF8'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(1)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(2)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23F87171'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(2)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(3)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FB7185'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(3)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(4)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(4)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(5)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%232DD4BF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(5)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(6)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A78BFA'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(6)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(7)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%234ADE80'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(7)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(8)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(8)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(9)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A5B4FC'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
+div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(9)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
 @media (max-width: 640px) {
-  button[data-baseweb="tab"] {padding: 9px 13px;}
-  button[data-baseweb="tab"] p {font-size: 1rem !important;}
+  div[data-baseweb="tab-list"] {grid-template-columns: repeat(3, 1fr); gap: 8px;}
+  button[data-baseweb="tab"] {min-height: 84px; padding: 10px 4px; gap: 6px; border-radius: 14px;}
+  button[data-baseweb="tab"] p {font-size: .82rem !important;}
+  div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]::before {width:28px; height:28px;}
 }
 /* বাটন */
 .stButton > button, .stDownloadButton > button, div[data-testid="stFormSubmitButton"] > button {
@@ -1284,6 +1296,7 @@ def gh_put(path, data, message):
     r = requests.put(url, headers=hdr, json=body, timeout=90)
     if r.status_code >= 300:
         raise RuntimeError(f"GitHub {r.status_code}: {r.json().get('message', '')}")
+    return r.json().get("commit", {})
 
 
 
@@ -1536,8 +1549,11 @@ def gh_replace_old(new_name):
 
 
 def gh_save_upload(name, data):
-    """ফাইল GitHub-এ সেভ করে, তারপর একই ধরনের পুরনো ফাইল সরায়।"""
-    gh_put(f"data/{name}", data, f"Add {name}")
+    """ফাইল GitHub-এ সেভ করে, সত্যিই সেখানে আছে কিনা যাচাই করে, তারপর একই ধরনের পুরনো ফাইল সরায়।"""
+    commit = gh_put(f"data/{name}", data, f"Add {name}")
+    if gh_get(f"data/{name}") is None:  # সেভ হয়েছে বলেছে অথচ ফাইল নেই — ভুল repo/branch হলে এখানে ধরা পড়বে
+        raise RuntimeError(f"GitHub-এ ({GH['repo']} · {GH.get('branch', 'main')}) ফাইলটা খুঁজে পাওয়া গেল না")
+    st.session_state.setdefault("commit_links", {})[name] = (commit.get("html_url", ""), (commit.get("sha") or "")[:7])
     try:
         return gh_replace_old(name)
     except Exception:  # noqa: BLE001
@@ -1625,11 +1641,16 @@ with st.sidebar:
             for up in uploads:
                 if (up.name, up.size) not in saved:
                     try:
-                        saved[(up.name, up.size)] = gh_save_upload(up.name, up.getvalue())
+                        with st.spinner(f"{up.name} সেভ হচ্ছে..."):
+                            saved[(up.name, up.size)] = gh_save_upload(up.name, up.getvalue())
                     except Exception as e:  # noqa: BLE001
                         st.error(f"{up.name}: {e}")
             if saved:
                 st.caption("✅ সেভ হয়েছে: " + ", ".join(n for n, _ in saved))
+                st.caption(f"📍 GitHub: {GH['repo']} · {GH.get('branch', 'main')} · data ফোল্ডার")
+                for n_, (u_, h_) in st.session_state.get("commit_links", {}).items():
+                    if u_:
+                        st.markdown(f"[🔗 {n_} — commit {h_}]({u_})")
                 for (n_, _), rem in saved.items():
                     if rem:
                         st.caption(f"♻️ {n_}: পুরনো ফাইলের জায়গায় বসেছে → " + ", ".join(rem))
@@ -1675,9 +1696,28 @@ if "manual" not in st.session_state:
     st.session_state.manual = m
 
 D = st.session_state.data
-frames = [f for f in (D["prod"], st.session_state.manual) if len(f)]
-prod = prep_prod(pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=PROD_COLS))
-tgt, bat = prep_tgt(D["tgt"]), prep_bat(D["bat"])
+
+
+def sess_cache(name, key, fn):
+    """ভারী হিসাব একবারই করে (ফাইল/ডেটা না বদলালে) — প্রতিটি ক্লিকে আবার নয়, তাই সাইট দ্রুত থাকে।"""
+    store = st.session_state.setdefault("_sc", {})
+    if name not in store or store[name][0] != key:
+        store[name] = (key, fn())
+    return store[name][1]
+
+
+_man = st.session_state.manual
+_prep_key = (st.session_state.files_key, len(_man), hash(_man.to_csv(index=False)) if len(_man) else 0)
+
+
+def _prep_all():
+    frames = [f for f in (D["prod"], _man) if len(f)]
+    return (prep_prod(pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=PROD_COLS)),
+            prep_tgt(D["tgt"]), prep_bat(D["bat"]))
+
+
+_p, _t, _b = sess_cache("prep", _prep_key, _prep_all)
+prod, tgt, bat = _p.copy(), _t.copy(), _b.copy()
 
 if "mt_raw" not in st.session_state:
     raw = dict(DEFAULT_MONTHLY_TARGETS)
@@ -1704,8 +1744,7 @@ if fl:
     (st.success if fl[0] == "ok" else st.error)(fl[1])
 st.toggle("🖱️ চার্ট জুম/মুভ চালু করুন (স্ক্রল করার সময় বন্ধ রাখুন)", key="chart_edit")
 st.toggle("🎨 রঙিন টেবিল (বোল্ড হেডার)", value=True, key="color_tbl")
-labels = ["📊 Production", "📋 Daily Report", "🎯 Target vs Output", "📦 Batch Release", "🚢 Export Order",
-          "⏳ Below 45 Days"]
+labels = ["Production", "Daily Report", "Target vs Output", "Batch Release", "Export Order", "Below 45 Days"]
 _pend_n = 0
 if is_admin:
     if gh_ready():
@@ -1713,7 +1752,7 @@ if is_admin:
             _pend_n = sum(1 for v in load_users_cached().values() if v.get("status") == "pending")
         except Exception:  # noqa: BLE001
             _pend_n = 0
-    labels += ["➕ নতুন এন্ট্রি", "🗂️ ডেটা", "👥 ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
+    labels += ["নতুন এন্ট্রি", "ডেটা", "ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
 tabs = st.tabs(labels)
 t1, t_dr, t2, t3, t_ex, t_b45 = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4], tabs[5]
 
@@ -1839,7 +1878,7 @@ with t_dr:
                         f"{_stg} মোট {fmt_full(_tot)}-এর মধ্যে {fmt_full(_out)}", 1 if _stg == "Primary" else 2)
 
             # OEE (Quality ছাড়া) — Stage অনুযায়ী; Line/দিন বাছলে সেই Line/দিনেরটা
-            _ref = build_ref_speed(prod)
+            _ref = sess_cache("ref", _prep_key, lambda: build_ref_speed(prod))
             _mode_lbl = st.radio("OEE-র Performance যেভাবে হিসাব হবে",
                                  ["সেরা বাস্তব গতি (ডেটা থেকে)", "Excel-এর Std Capacity"],
                                  horizontal=True, key="oee_mode")
@@ -2375,7 +2414,7 @@ def render_b45(B):
         return
     asof = str(B["As Of"].dropna().iloc[0]) if B["As Of"].notna().any() else ""
     summ = str(B["File Summary"].dropna().iloc[0]) if B["File Summary"].notna().any() else ""
-    d = b45_prepare(B)
+    d = sess_cache("b45", st.session_state.files_key, lambda: b45_prepare(B))
     st.markdown(f'<div class="sec">⏳ Below 45 Days — Product এর মজুত ক’দিন চলবে'
                 + (f' · <span style="color:#FFB020">{asof} এর অবস্থা</span>' if asof else "") + "</div>", unsafe_allow_html=True)
 
