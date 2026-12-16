@@ -709,53 +709,39 @@ def bn_remarks(text):
 
 
 def _b45_header_key(value):
-    """Excel header-এর line break, extra space ও punctuation বাদ দিয়ে তুলনার উপযোগী করে।"""
+    """Excel header তুলনার জন্য case/space/punctuation বাদ দিয়ে একই key বানায়।"""
     return re.sub(r"[^a-z0-9]+", "", str(value or "").strip().lower())
 
 
-def _b45_header_map(row):
-    """Below 45 Excel-এর header spelling/format একটু আলাদা হলেও কলাম চিনে।"""
-    raw = {i: _b45_header_key(c) for i, c in enumerate(row) if c is not None}
-    aliases = {
-        "product code": ("productcode",),
-        "product name": ("productname",),
-        "day coverage": ("daycoverage", "daycoveragedays"),
-        "primary packing line": ("primarypackingline", "packingline"),
-        "standard batch size": ("standardbatchsize",),
-        "forecast curr.month": ("forecastcurrmonth", "forecastcurrentmonth"),
-        "fact. stock quar": ("factstockquar", "factstockquarantine"),
-        "days with qrn": ("dayswithqrn",),
-        "total sfg/wip": ("totalsfgwip",),
-        "production completion date": ("productioncompletiondate",),
-        "product category": ("productcategory",),
-        "reason for shortage": ("reasonforshortage",),
-        "remarks": ("remarks",),
+def _b45_header_aliases():
+    return {
+        "productcode": ("productcode", "itemcode", "materialcode", "code"),
+        "productname": ("productname", "itemname", "materialdescription", "description"),
+        "daycoverage": ("daycoverage", "daycoveragedays", "daycoverageinDays".lower(),
+                        "coverage", "coverageindays", "dayscoverage"),
     }
-    result = {}
-    for col, variants in aliases.items():
-        for i, key in raw.items():
-            if key in variants or (col == "day coverage" and key.startswith("daycoverage")):
-                result[col] = i
-                break
-    return result
 
 
 def is_b45_wb(wb):
-    """Below 45 Days ফাইল: সব শিটের প্রথম ২৫ সারিতে Product Code ও Day Coverage খোঁজে।"""
+    """Below 45 Days ফাইল: প্রথম ৪০ সারিতে Product Code ও Day Coverage-এর কাছাকাছি হেডার খোঁজে।"""
+    aliases = _b45_header_aliases()
     for ws in wb.worksheets:
-        for r in ws.iter_rows(min_row=1, max_row=25, values_only=True):
-            names = _b45_header_map(r)
-            if "product code" in names and "day coverage" in names:
+        for r in ws.iter_rows(min_row=1, max_row=40, values_only=True):
+            cells = {_b45_header_key(c) for c in r if c is not None}
+            if (cells.intersection(aliases["productcode"])
+                    and cells.intersection(aliases["daycoverage"])):
                 return True
     return False
 
 
 def parse_b45(wb):
-    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম; header-এর আগে থাকা তারিখ/summary-ও পড়ে।"""
+    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম; header-এর বানান/স্পেসের ছোট পার্থক্যও গ্রহণ করে।"""
+    aliases = _b45_header_aliases()
     for ws in wb.worksheets:
         rows = [tuple(r) for r in ws.iter_rows(values_only=True)]
-        hdr = next((i for i, r in enumerate(rows[:25])
-                    if {"product code", "day coverage"} <= set(_b45_header_map(r))), None)
+        hdr = next((i for i, r in enumerate(rows[:40])
+                    if ({_b45_header_key(c) for c in r if c is not None}.intersection(aliases["productcode"])
+                        and {_b45_header_key(c) for c in r if c is not None}.intersection(aliases["daycoverage"]))), None)
         if hdr is None:
             continue
         head_txt = " ".join(str(c) for r in rows[:hdr] for c in r if c is not None)
@@ -770,11 +756,13 @@ def parse_b45(wb):
             for i, c in enumerate(cells[:-1]):
                 if str(c).strip().lower().startswith("below") and str(c).strip().endswith(":"):
                     summ.append(f"{str(c).strip()} {str(cells[i + 1]).strip()}")
-        names = _b45_header_map(rows[hdr])
+        names = {_b45_header_key(c): i for i, c in enumerate(rows[hdr]) if c is not None}
         out = []
         for r in rows[hdr + 1:]:
             def g(col):
-                i = names.get(col.lower())
+                key = _b45_header_key(col)
+                candidates = aliases.get(key, (key,))
+                i = next((names[k] for k in candidates if k in names), None)
                 return r[i] if i is not None and i < len(r) else None
             code, nm = g("Product Code"), g("Product Name")
             if code is None and nm is None:
@@ -1206,80 +1194,44 @@ html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="t
 .stButton > button p, .stDownloadButton > button p, div[data-testid="stFormSubmitButton"] > button p {color:#0B1730 !important;}
 div[data-testid="stForm"] {border: 1px solid rgba(90,140,230,.30); border-radius: 16px; background: rgba(15,36,71,.6);}
 
-/* ===== Navigation visibility recovery: keep native Streamlit tabs visible ===== */
-div[data-testid="stTabs"] {display:block !important; visibility:visible !important; opacity:1 !important; width:100% !important;}
+/* Final native navigation card styling: no iframe or hidden wrapper dependency */
+div[data-testid="stTabs"] {display:block !important; visibility:visible !important; opacity:1 !important;}
 div[data-testid="stTabs"] [role="tablist"] {
-  display:grid !important;
-  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
-  gap:10px !important;
-  width:100% !important;
-  min-height:100px !important;
-  height:auto !important;
-  overflow:visible !important;
-  visibility:visible !important;
-  opacity:1 !important;
-  padding:8px 2px 14px !important;
-  position:relative !important;
-  z-index:5 !important;
+  display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:10px !important; width:100% !important; height:auto !important; min-height:0 !important;
+  overflow:visible !important; padding:8px 2px 14px !important; border:0 !important;
 }
 div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] {
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:center !important;
-  justify-content:center !important;
-  min-width:0 !important;
-  min-height:94px !important;
-  height:auto !important;
-  padding:12px 6px !important;
-  margin:0 !important;
-  border:1px solid rgba(160,190,255,.38) !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  justify-content:center !important; gap:8px !important; min-width:0 !important;
+  min-height:92px !important; height:auto !important; margin:0 !important; padding:12px 6px !important;
+  white-space:normal !important; border:1px solid rgba(160,190,255,.38) !important;
   border-radius:16px !important;
   background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.045)) !important;
-  color:#EAF2FF !important;
-  visibility:visible !important;
-  opacity:1 !important;
-  white-space:normal !important;
-  overflow:visible !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08) !important;
+  color:#EAF2FF !important; opacity:1 !important; visibility:visible !important;
 }
-div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] *,
-div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p {
-  color:#EAF2FF !important;
-  opacity:1 !important;
-  visibility:visible !important;
-  text-align:center !important;
-  font-weight:800 !important;
-  line-height:1.25 !important;
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p,
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] div {
+  color:#EAF2FF !important; opacity:1 !important; text-align:center !important;
+  font-size:.88rem !important; font-weight:800 !important; line-height:1.25 !important;
 }
 div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] {
   background:linear-gradient(145deg,#2563EB 0%,#06B6D4 100%) !important;
   border:1px solid #7DE3FF !important;
   box-shadow:0 0 22px rgba(34,211,238,.48),0 7px 18px rgba(0,0,0,.35) !important;
 }
-div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] *,
-div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] p {
-  color:#FFFFFF !important;
-}
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] p,
+div[data-testid="stTabs"] [role="tablist"] > button[role="tab"][aria-selected="true"] div {color:#FFFFFF !important;}
 div[data-testid="stTabs"] [data-baseweb="tab-panel"] {visibility:visible !important; opacity:1 !important;}
 @media (max-width:640px) {
-  div[data-testid="stTabs"] [role="tablist"] {
-    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
-    gap:8px !important;
-  }
-  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] {
-    min-height:82px !important;
-    padding:9px 3px !important;
-    border-radius:13px !important;
-  }
-  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p {
-    font-size:.78rem !important;
-  }
+  div[data-testid="stTabs"] [role="tablist"] {grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:8px !important;}
+  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] {min-height:82px !important; padding:9px 3px !important;}
+  div[data-testid="stTabs"] [role="tablist"] > button[role="tab"] p {font-size:.76rem !important;}
 }
-/* Below 45 table: force readable dark text in its light cells */
-.b45w table, .b45w th, .b45w td,
-.b45w th *, .b45w td * {
-  color:#0F172A !important;
-  opacity:1 !important;
-  visibility:visible !important;
+/* Below 45 light table cells must always use dark readable text */
+.b45w table, .b45w th, .b45w td, .b45w th *, .b45w td * {
+  color:#0F172A !important; opacity:1 !important; visibility:visible !important;
 }
 .b45w .sm {color:#334155 !important; opacity:1 !important;}
 </style>
@@ -1788,9 +1740,42 @@ repo_paths = [p for p in sorted(DATA_DIR.iterdir())  # .xlsx আর .XLSX দু
               and p.name != MANUAL_FILE.name] if DATA_DIR.exists() else []
 if DEFAULT_FILE.exists():
     repo_paths.append(DEFAULT_FILE)
-files = pick_latest([(p.name, p.read_bytes()) for p in repo_paths], [(u.name, u.getvalue()) for u in uploads])
 
-key = tuple((n, hashlib.sha256(d).hexdigest()) for n, d in files)
+# GitHub main/data থেকে সরাসরি ফাইল পড়ে: Streamlit deployment পুরোনো local
+# checkout-এ থাকলেও নতুন upload সঙ্গে সঙ্গে dashboard-এ পাওয়া যাবে।
+github_data_entries = []
+if gh_ready():
+    try:
+        _gh_url = f"https://api.github.com/repos/{GH['repo']}/contents/data"
+        _gh_headers = {"Authorization": f"Bearer {GH['token']}",
+                       "Accept": "application/vnd.github+json"}
+        _gh_resp = requests.get(_gh_url, headers=_gh_headers,
+                                params={"ref": GH.get("branch", "main")}, timeout=30)
+        if _gh_resp.status_code >= 300:
+            raise RuntimeError(f"GitHub data list error {_gh_resp.status_code}: {_gh_resp.text[:250]}")
+        for _item in _gh_resp.json():
+            _name = _item.get("name", "")
+            if (_item.get("type") != "file" or not _name.lower().endswith(".xlsx")
+                    or _name.startswith("~$") or _name == MANUAL_FILE.name):
+                continue
+            _download_url = _item.get("download_url")
+            if _download_url:
+                _file_resp = requests.get(_download_url, headers=_gh_headers, timeout=60)
+                _file_resp.raise_for_status()
+                github_data_entries.append((_name, _file_resp.content))
+            else:
+                _content = gh_get(f"data/{_name}")
+                if _content:
+                    github_data_entries.append((_name, _content))
+    except Exception as _gh_data_error:  # noqa: BLE001
+        st.sidebar.warning(f"GitHub data ফোল্ডার থেকে ফাইল পড়া যায়নি: {_gh_data_error}")
+
+files = pick_latest(
+    [(p.name, p.read_bytes()) for p in repo_paths] + github_data_entries,
+    [(u.name, u.getvalue()) for u in uploads]
+)
+
+key = tuple((n, len(d)) for n, d in files)
 if st.session_state.get("files_key") != key:
     st.session_state.data, st.session_state.errs = load_files(files)
     st.session_state.files_key = key
@@ -1855,10 +1840,87 @@ if fl:
     (st.success if fl[0] == "ok" else st.error)(fl[1])
 st.toggle("🖱️ চার্ট জুম/মুভ চালু করুন (স্ক্রল করার সময় বন্ধ রাখুন)", key="chart_edit")
 st.toggle("🎨 রঙিন টেবিল (বোল্ড হেডার)", value=True, key="color_tbl")
-# ---------- নেভিগেশন বার ----------
-# Streamlit-এর native tabs ব্যবহার করা হচ্ছে। আগের components.html iframe
-# মোবাইলে blank navigation তৈরি করছিল এবং native tablist-ও hide করছিল।
-# Global CSS-এ tab-card, icon, active glow ও mobile grid styling আগে থেকেই আছে।
+# ---------- নেভিগেশন বার (আইকন-কার্ড) ----------
+NAV_HTML = r'''<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"Noto Sans Bengali","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+#nav{display:none;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px;padding:8px 2px 12px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:96px;padding:14px 8px;
+  border-radius:18px;border:1px solid rgba(160,190,255,.28);cursor:pointer;color:#DCE7FA;font:inherit;font-weight:800;font-size:15.5px;line-height:1.2;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .15s,box-shadow .15s,background .15s}
+.card:hover{transform:translateY(-2px);border-color:rgba(160,210,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))}
+.card .ic{width:36px;height:36px;display:block}.card .ic svg{width:100%;height:100%;display:block}
+.card .tx{text-align:center}
+.card.on{color:#fff;border-color:#7DE3FF;background:linear-gradient(150deg,#2563EB 0%,#06B6D4 100%);
+  box-shadow:0 0 24px rgba(34,211,238,.55),0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+.card.on::after{content:"";position:absolute;top:6px;left:50%;width:30px;height:4px;margin-left:-15px;border-radius:4px;background:#CFFAFE;box-shadow:0 0 10px #67E8F9}
+@media (max-width:640px){#nav{grid-template-columns:repeat(3,1fr);gap:8px}.card{min-height:84px;padding:10px 4px;gap:6px;border-radius:14px;font-size:12.5px}
+  .card .ic{width:28px;height:28px}}
+</style>
+<div id="nav"></div>
+<script>
+(function(){
+  var LABELS=__LABELS__, BODIES=["<path d=\"M3 3v18h18\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4M12 16h4M8 11h.01M8 16h.01\"/>", "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "<path d=\"m7.5 4.27 9 5.15\"/><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>", "<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4M12 2v3\"/>", "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "<path d=\"M5 12h14M12 5v14\"/>", "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>", "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>"], COLORS=["#38BDF8", "#F87171", "#FB7185", "#FBBF24", "#2DD4BF", "#A78BFA", "#4ADE80", "#FBBF24", "#A5B4FC"];
+  var pdoc; try{ pdoc=window.parent.document; void pdoc.body; }catch(e){ return; }
+  var nav=document.getElementById('nav'), cards=[], built=false, last=-1, lastH=0;
+  function findList(){
+    var lists=pdoc.querySelectorAll('[role="tablist"]');
+    for(var i=0;i<lists.length;i++){
+      var b=lists[i].querySelectorAll('button[role="tab"]');
+      if(b.length===LABELS.length && (b[0].textContent||'').trim().indexOf(LABELS[0])===0) return lists[i];
+    }
+    return null;
+  }
+  function svg(i,sel){
+    var col=sel?'#FFFFFF':COLORS[i%COLORS.length];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+BODIES[i%BODIES.length]+'</svg>';
+  }
+  function setActive(a){ cards.forEach(function(c,i){ var on=(i===a); c.classList.toggle('on',on); c.querySelector('.ic').innerHTML=svg(i,on); }); }
+  function build(){
+    LABELS.forEach(function(l,i){
+      var c=document.createElement('button'); c.type='button'; c.className='card';
+      c.innerHTML='<span class="ic"></span><span class="tx"></span>';
+      c.querySelector('.tx').textContent=l; c.querySelector('.ic').innerHTML=svg(i,false);
+      c.addEventListener('click',function(){
+        var list=findList(); if(!list) return;
+        var bs=list.querySelectorAll('button[role="tab"]'); if(bs[i]) bs[i].click(); last=i; setActive(i);
+      });
+      nav.appendChild(c); cards.push(c);
+    });
+    nav.style.display='grid';
+  }
+  function hideNative(list){
+    if(!pdoc.getElementById('bsu-nav-style')){
+      var st=pdoc.createElement('style'); st.id='bsu-nav-style';
+      st.textContent='[data-bsu-nav="1"]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}';
+      pdoc.head.appendChild(st);
+    }
+    list.setAttribute('data-bsu-nav','1');
+  }
+  function tick(){
+    var list=findList(); if(!list) return;
+    hideNative(list);
+    if(!built){ build(); built=true; }
+    var bs=list.querySelectorAll('button[role="tab"]'), a=-1;
+    for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute('aria-selected')==='true'){ a=i; break; } }
+    if(a>=0 && a!==last){ last=a; setActive(a); }
+    var h=nav.offsetHeight+4;
+    if(h!==lastH){ lastH=h; try{ window.frameElement.style.height=h+'px'; }catch(e){} }
+  }
+  setInterval(tick,400); tick();
+})();
+</script>'''
+
+
+def nav_bar(labels):
+    """ট্যাবের ওপরে আইকন-কার্ড বার। কার্ডে চাপলে আসল ট্যাব নিজে চাপা হয়। কিছু ব্যর্থ হলে আসল ট্যাবই (CSS-সাজানো) থাকে।"""
+    try:
+        import streamlit.components.v1 as components
+        components.html(NAV_HTML.replace("__LABELS__", json.dumps(labels, ensure_ascii=False)), height=1)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 labels = ["Production", "Daily Report", "Target vs Output", "Batch Release", "Export Order", "Below 45 Days"]
 _pend_n = 0
 if is_admin:
@@ -2531,9 +2593,6 @@ def render_b45(B):
             '<b>Below 45 days Product status</b> Excel ফাইলটা দিন। সেভ হলেই এখানে তালিকা চলে আসবে।</div>'
             '<div style="opacity:.9;margin-top:6px">পরে ফাইলের নামের তারিখ বদলে নতুন ফাইল দিলে সেটা আগেরটার জায়গায় বসে যাবে।</div>'
             '</div>', unsafe_allow_html=True)
-        st.caption("Admin হলে সাইডবারের 📁 ডেটা ফাইল থেকে Below 45 Days Excel আপলোড করুন। Header-এ Product Code এবং Day Coverage থাকতে হবে।")
-        if st.session_state.get("errs"):
-            st.caption("ফাইল পড়ার সময় কোনো সমস্যা হলে বাম পাশের সতর্কবার্তায় বিস্তারিত দেখুন।")
         return
     asof = str(B["As Of"].dropna().iloc[0]) if B["As Of"].notna().any() else ""
     summ = str(B["File Summary"].dropna().iloc[0]) if B["File Summary"].notna().any() else ""
