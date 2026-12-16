@@ -1236,23 +1236,41 @@ button[data-baseweb="tab"] {
 }
 /* প্রতিটি Navigation tab আলাদা রঙে */
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(1),
-button[role="tab"]:nth-child(1) {background:linear-gradient(145deg,#1d4ed8,#2563eb) !important;border-color:#60a5fa !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(1),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(1),
+button[role="tab"]:nth-child(1) {background:linear-gradient(145deg,#1d4ed8,#2563eb) !important;border:1px solid #60a5fa !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(2),
-button[role="tab"]:nth-child(2) {background:linear-gradient(145deg,#0f766e,#0d9488) !important;border-color:#5eead4 !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(2),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(2),
+button[role="tab"]:nth-child(2) {background:linear-gradient(145deg,#0f766e,#0d9488) !important;border:1px solid #5eead4 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(3),
-button[role="tab"]:nth-child(3) {background:linear-gradient(145deg,#92400e,#d97706) !important;border-color:#fcd34d !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(3),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(3),
+button[role="tab"]:nth-child(3) {background:linear-gradient(145deg,#92400e,#d97706) !important;border:1px solid #fcd34d !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(4),
-button[role="tab"]:nth-child(4) {background:linear-gradient(145deg,#6d28d9,#8b5cf6) !important;border-color:#c4b5fd !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(4),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(4),
+button[role="tab"]:nth-child(4) {background:linear-gradient(145deg,#6d28d9,#8b5cf6) !important;border:1px solid #c4b5fd !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(5),
-button[role="tab"]:nth-child(5) {background:linear-gradient(145deg,#9f1239,#e11d48) !important;border-color:#fda4af !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(5),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(5),
+button[role="tab"]:nth-child(5) {background:linear-gradient(145deg,#9f1239,#e11d48) !important;border:1px solid #fda4af !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(6),
-button[role="tab"]:nth-child(6) {background:linear-gradient(145deg,#155e75,#0891b2) !important;border-color:#67e8f9 !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(6),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(6),
+button[role="tab"]:nth-child(6) {background:linear-gradient(145deg,#155e75,#0891b2) !important;border:1px solid #67e8f9 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(7),
-button[role="tab"]:nth-child(7) {background:linear-gradient(145deg,#166534,#16a34a) !important;border-color:#86efac !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(7),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(7),
+button[role="tab"]:nth-child(7) {background:linear-gradient(145deg,#166534,#16a34a) !important;border:1px solid #86efac !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(8),
-button[role="tab"]:nth-child(8) {background:linear-gradient(145deg,#334155,#64748b) !important;border-color:#cbd5e1 !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(8),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(8),
+button[role="tab"]:nth-child(8) {background:linear-gradient(145deg,#334155,#64748b) !important;border:1px solid #cbd5e1 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(9),
-button[role="tab"]:nth-child(9) {background:linear-gradient(145deg,#9a3412,#ea580c) !important;border-color:#fdba74 !important;}
+div[data-testid="stTabs"] [role="tab"]:nth-child(9),
+div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(9),
+button[role="tab"]:nth-child(9) {background:linear-gradient(145deg,#9a3412,#ea580c) !important;border:1px solid #fdba74 !important;}
 div[data-testid="stTabs"] [role="tab"] *,
 div[data-testid="stTabs"] button[data-baseweb="tab"] *,
 button[role="tab"] *,
@@ -1270,9 +1288,12 @@ div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"],
 button[role="tab"][aria-selected="true"],
 button[data-baseweb="tab"][aria-selected="true"] {
   color:#FFFFFF !important;
-  border:1px solid #7DE3FF !important;
-  background:linear-gradient(145deg,#2563EB 0%,#06B6D4 100%) !important;
-  box-shadow:0 0 20px rgba(34,211,238,.48),0 7px 17px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.3) !important;
+  border:3px solid #FFFFFF !important;
+  outline:3px solid #FACC15 !important;
+  outline-offset:1px !important;
+  background:linear-gradient(145deg,#1D4ED8 0%,#06B6D4 100%) !important;
+  box-shadow:0 0 0 4px rgba(250,204,21,.22),0 0 24px rgba(34,211,238,.75),0 9px 20px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.4) !important;
+  transform:translateY(-3px) !important;
 }
 div[data-testid="stTabs"] [role="tab"][aria-selected="true"] *,
 button[role="tab"][aria-selected="true"] *,
@@ -2589,11 +2610,12 @@ def b45_table_html(d, height=680):
              ("মজুত ও পরিকল্পনা", "#f9a8d4"), ("Production শেষ", "#cbd5e1"), ("Shortage এর কারণ", "#fdba74"),
              ("অবস্থা", "#86efac"), ("বাংলা Remarks", "#6ee7b7"), ("Remarks (English)", "#cbd5e1")]
     css = ("<style>.b45w{overflow:auto;border:1px solid #94a3b8;border-radius:10px;background:#fff;max-height:%dpx}"
-           ".b45w table{border-collapse:separate;border-spacing:0;font-size:.84rem;color:#0f172a;min-width:100%%}"
-           ".b45w th{position:sticky;top:0;z-index:3;text-align:left;padding:.5rem .7rem;font-weight:800;white-space:nowrap;"
-           "border-bottom:2px solid #475569;color:#0f172a}"
-           ".b45w td{padding:.5rem .7rem;border-bottom:1px solid rgba(15,23,42,.16);vertical-align:top;color:#0f172a !important}"
-           ".b45w td *{color:#0f172a !important}"
+           ".b45w,.b45w table,.b45w thead,.b45w tbody,.b45w tr,.b45w th,.b45w td,.b45w th *, .b45w td *{color:#000000 !important}"
+           ".b45w table{border-collapse:separate;border-spacing:0;font-size:.88rem;color:#000000 !important;min-width:100%%}"
+           ".b45w th{position:sticky;top:0;z-index:3;text-align:left;padding:.55rem .7rem;font-weight:900;white-space:nowrap;"
+           "border-bottom:2px solid #334155;color:#000000 !important}"
+           ".b45w td{padding:.55rem .7rem;border-bottom:1px solid rgba(15,23,42,.22);vertical-align:top;color:#000000 !important;font-weight:600}"
+           ".b45w td *{color:#000000 !important}"
            ".b45w td.w{white-space:nowrap}"
            ".b45w td.rm{min-width:360px;max-width:480px;white-space:normal;line-height:1.5}"
            ".b45w td.mid{min-width:200px;line-height:1.55}"
