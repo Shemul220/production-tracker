@@ -708,22 +708,54 @@ def bn_remarks(text):
     return (_STATUS[best][1] if best else "ℹ️ বিস্তারিত দেখুন"), "\n".join(out)
 
 
+def _b45_header_key(value):
+    """Excel header-এর line break, extra space ও punctuation বাদ দিয়ে তুলনার উপযোগী করে।"""
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").strip().lower())
+
+
+def _b45_header_map(row):
+    """Below 45 Excel-এর header spelling/format একটু আলাদা হলেও কলাম চিনে।"""
+    raw = {i: _b45_header_key(c) for i, c in enumerate(row) if c is not None}
+    aliases = {
+        "product code": ("productcode",),
+        "product name": ("productname",),
+        "day coverage": ("daycoverage", "daycoveragedays"),
+        "primary packing line": ("primarypackingline", "packingline"),
+        "standard batch size": ("standardbatchsize",),
+        "forecast curr.month": ("forecastcurrmonth", "forecastcurrentmonth"),
+        "fact. stock quar": ("factstockquar", "factstockquarantine"),
+        "days with qrn": ("dayswithqrn",),
+        "total sfg/wip": ("totalsfgwip",),
+        "production completion date": ("productioncompletiondate",),
+        "product category": ("productcategory",),
+        "reason for shortage": ("reasonforshortage",),
+        "remarks": ("remarks",),
+    }
+    result = {}
+    for col, variants in aliases.items():
+        for i, key in raw.items():
+            if key in variants or (col == "day coverage" and key.startswith("daycoverage")):
+                result[col] = i
+                break
+    return result
+
+
 def is_b45_wb(wb):
-    """Below 45 Days Product Status ফাইল: কোনো শিটের প্রথম ১২ সারিতে 'Product Code' ও 'Day Coverage' হেডার।"""
-    for ws in wb.worksheets[:3]:
-        for r in ws.iter_rows(min_row=1, max_row=12, values_only=True):
-            cells = {str(c).strip().lower() for c in r if c is not None}
-            if "product code" in cells and "day coverage" in cells:
+    """Below 45 Days ফাইল: সব শিটের প্রথম ২৫ সারিতে Product Code ও Day Coverage খোঁজে।"""
+    for ws in wb.worksheets:
+        for r in ws.iter_rows(min_row=1, max_row=25, values_only=True):
+            names = _b45_header_map(r)
+            if "product code" in names and "day coverage" in names:
                 return True
     return False
 
 
 def parse_b45(wb):
-    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম (As Of = ফাইলের শিরোনামের তারিখ, File Summary = উপরের সারাংশ)।"""
+    """Below 45 days ফাইল → B45_COLS ডেটাফ্রেম; header-এর আগে থাকা তারিখ/summary-ও পড়ে।"""
     for ws in wb.worksheets:
         rows = [tuple(r) for r in ws.iter_rows(values_only=True)]
-        hdr = next((i for i, r in enumerate(rows[:15])
-                    if {"product code", "day coverage"} <= {str(c).strip().lower() for c in r if c is not None}), None)
+        hdr = next((i for i, r in enumerate(rows[:25])
+                    if {"product code", "day coverage"} <= set(_b45_header_map(r))), None)
         if hdr is None:
             continue
         head_txt = " ".join(str(c) for r in rows[:hdr] for c in r if c is not None)
@@ -738,7 +770,7 @@ def parse_b45(wb):
             for i, c in enumerate(cells[:-1]):
                 if str(c).strip().lower().startswith("below") and str(c).strip().endswith(":"):
                     summ.append(f"{str(c).strip()} {str(cells[i + 1]).strip()}")
-        names = {str(c).strip().lower(): i for i, c in enumerate(rows[hdr]) if c is not None}
+        names = _b45_header_map(rows[hdr])
         out = []
         for r in rows[hdr + 1:]:
             def g(col):
@@ -1090,6 +1122,8 @@ div[data-baseweb="popover"] li:hover {background:#CFE0FF !important;}
 [data-testid="stFileUploaderDropzone"] button svg {fill:#0B1730 !important; color:#0B1730 !important;}
 [data-testid="stFileUploaderFile"] {background: rgba(255,255,255,.08); border-radius: 10px;}
 [data-testid="stFileUploaderFileName"], [data-testid="stFileUploaderFile"] small {color:#EAF2FF !important;}
+[data-testid="stAlert"] {background:#16305F !important; border:1px solid #60A5FA !important; border-radius:12px;}
+[data-testid="stAlert"] *, [data-testid="stAlert"] p {color:#EAF2FF !important; opacity:1 !important;}
 section[data-testid="stSidebar"] {background: #0F2145;}
 .block-container {padding-top: 1rem; max-width: 1250px;}
 footer {visibility: hidden;}
@@ -1124,47 +1158,47 @@ div[data-testid="stPlotlyChart"] {background: linear-gradient(160deg,#122A55,#0E
 div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,140,230,.28); overflow:hidden;
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
 /* ট্যাব: আইকন ওপরে + নাম নিচে, কাচের মতো কার্ড; বাছাই করা ট্যাব নীল-সবুজ আভায় জ্বলজ্বলে */
-div[data-baseweb="tab-list"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px;}
-div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] {display:none;}
-button[data-baseweb="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
-      gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px;
+html body [role="tablist"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px; overflow: visible; height:auto;}
+html body [role="tablist"] > div:not(:has(button)), html body div[data-baseweb="tab-highlight"], html body div[data-baseweb="tab-border"] {display:none;}
+html body button[role="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px; margin:0;
       background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
       border: 1px solid rgba(160,190,255,.28); box-shadow: 0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10);
       transition: transform .15s, box-shadow .15s, background .15s;}
-button[data-baseweb="tab"]:hover {transform: translateY(-2px); border-color: rgba(160,210,255,.7);
+html body button[role="tab"]:hover {transform: translateY(-2px); border-color: rgba(160,210,255,.7);
       background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,.06));}
-button[data-baseweb="tab"] p {margin:0; text-align:center; font-size: 1.02rem !important; font-weight: 800 !important;
-      color:#DCE7FA !important; letter-spacing:.2px; line-height:1.2;}
-button[data-baseweb="tab"][aria-selected="true"] {background: linear-gradient(150deg, #2563EB 0%, #06B6D4 100%);
+html body button[role="tab"] p, html body button[role="tab"] div {margin:0; text-align:center; font-size: 1.02rem; font-weight: 800;
+      color:#DCE7FA; letter-spacing:.2px; line-height:1.2;}
+html body button[role="tab"][aria-selected="true"] {background: linear-gradient(150deg, #2563EB 0%, #06B6D4 100%);
       border-color: #7DE3FF; box-shadow: 0 0 24px rgba(34,211,238,.55), 0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);}
-button[data-baseweb="tab"][aria-selected="true"] p {color:#FFFFFF !important;}
-button[data-baseweb="tab"][aria-selected="true"]::after {content:""; position:absolute; top:6px; left:50%; width:30px; height:4px;
+html body button[role="tab"][aria-selected="true"] p, html body button[role="tab"][aria-selected="true"] div {color:#FFFFFF;}
+html body button[role="tab"][aria-selected="true"]::after {content:""; position:absolute; top:6px; left:50%; width:30px; height:4px;
       margin-left:-15px; border-radius:4px; background:#CFFAFE; box-shadow:0 0 10px #67E8F9;}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]::before {content:""; display:block; width:36px; height:36px;
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]::before {content:""; display:block; width:36px; height:36px;
       background-repeat:no-repeat; background-position:center; background-size:contain;}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(1)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2338BDF8'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(1)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(2)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23F87171'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(2)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(3)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FB7185'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(3)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(4)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(4)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(5)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%232DD4BF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(5)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(6)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A78BFA'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(6)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(7)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%234ADE80'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(7)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(8)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(8)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(9)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A5B4FC'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
-div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]:nth-of-type(9)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(1)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2338BDF8'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(1)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%203v18h18'/%3E%3Cpath%20d='M18%2017V9'/%3E%3Cpath%20d='M13%2017V5'/%3E%3Cpath%20d='M8%2017v-3'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(2)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23F87171'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(2)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='8'%20y='2'%20width='8'%20height='4'%20rx='1'/%3E%3Cpath%20d='M16%204h2a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202H6a2%202%200%200%201-2-2V6a2%202%200%200%201%202-2h2'/%3E%3Cpath%20d='M12%2011h4M12%2016h4M8%2011h.01M8%2016h.01'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(3)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FB7185'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(3)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='6'/%3E%3Ccircle%20cx='12'%20cy='12'%20r='2'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(4)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(4)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m7.5%204.27%209%205.15'/%3E%3Cpath%20d='M21%208a2%202%200%200%200-1-1.73l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.73l7%204a2%202%200%200%200%202%200l7-4A2%202%200%200%200%2021%2016Z'/%3E%3Cpath%20d='m3.3%207%208.7%205%208.7-5'/%3E%3Cpath%20d='M12%2022V12'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(5)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%232DD4BF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(5)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M2%2021c.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201%20.6.5%201.2%201%202.5%201%202.5%200%202.5-2%205-2%201.3%200%201.9.5%202.5%201'/%3E%3Cpath%20d='M19.38%2020A11.6%2011.6%200%200%200%2021%2014l-9-4-9%204c0%202.9.94%205.34%202.81%207.76'/%3E%3Cpath%20d='M19%2013V7a2%202%200%200%200-2-2H7a2%202%200%200%200-2%202v6'/%3E%3Cpath%20d='M12%2010v4M12%202v3'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(6)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A78BFA'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(6)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2022h14'/%3E%3Cpath%20d='M5%202h14'/%3E%3Cpath%20d='M17%2022v-4.172a2%202%200%200%200-.586-1.414L12%2012l-4.414%204.414A2%202%200%200%200%207%2017.828V22'/%3E%3Cpath%20d='M7%202v4.172a2%202%200%200%200%20.586%201.414L12%2012l4.414-4.414A2%202%200%200%200%2017%206.172V2'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(7)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%234ADE80'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(7)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M5%2012h14M12%205v14'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(8)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FBBF24'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(8)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cellipse%20cx='12'%20cy='5'%20rx='9'%20ry='3'/%3E%3Cpath%20d='M3%205V19A9%203%200%200%200%2021%2019V5'/%3E%3Cpath%20d='M3%2012A9%203%200%200%200%2021%2012'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(9)::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23A5B4FC'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
+html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]:nth-of-type(9)[aria-selected="true"]::before {background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2'/%3E%3Ccircle%20cx='9'%20cy='7'%20r='4'/%3E%3Cpath%20d='M22%2021v-2a4%204%200%200%200-3-3.87'/%3E%3Cpath%20d='M16%203.13a4%204%200%200%201%200%207.75'/%3E%3C/svg%3E");}
 @media (max-width: 640px) {
-  div[data-baseweb="tab-list"] {grid-template-columns: repeat(3, 1fr); gap: 8px;}
-  button[data-baseweb="tab"] {min-height: 84px; padding: 10px 4px; gap: 6px; border-radius: 14px;}
-  button[data-baseweb="tab"] p {font-size: .82rem !important;}
-  div[data-baseweb="tab-list"]:has(button:nth-of-type(6)) button[data-baseweb="tab"]::before {width:28px; height:28px;}
+  html body [role="tablist"] {grid-template-columns: repeat(3, 1fr); gap: 8px;}
+  html body button[role="tab"] {min-height: 84px; padding: 10px 4px; gap: 6px; border-radius: 14px;}
+  html body button[role="tab"] p, html body button[role="tab"] div {font-size: .82rem;}
+  html body [role="tablist"]:has(button[role="tab"]:nth-of-type(6)) button[role="tab"]::before {width:28px; height:28px;}
 }
 /* বাটন */
 .stButton > button, .stDownloadButton > button, div[data-testid="stFormSubmitButton"] > button {
@@ -1679,7 +1713,7 @@ if DEFAULT_FILE.exists():
     repo_paths.append(DEFAULT_FILE)
 files = pick_latest([(p.name, p.read_bytes()) for p in repo_paths], [(u.name, u.getvalue()) for u in uploads])
 
-key = tuple((n, len(d)) for n, d in files)
+key = tuple((n, hashlib.sha256(d).hexdigest()) for n, d in files)
 if st.session_state.get("files_key") != key:
     st.session_state.data, st.session_state.errs = load_files(files)
     st.session_state.files_key = key
@@ -1744,6 +1778,87 @@ if fl:
     (st.success if fl[0] == "ok" else st.error)(fl[1])
 st.toggle("🖱️ চার্ট জুম/মুভ চালু করুন (স্ক্রল করার সময় বন্ধ রাখুন)", key="chart_edit")
 st.toggle("🎨 রঙিন টেবিল (বোল্ড হেডার)", value=True, key="color_tbl")
+# ---------- নেভিগেশন বার (আইকন-কার্ড) ----------
+NAV_HTML = r'''<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"Noto Sans Bengali","Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+#nav{display:none;grid-template-columns:repeat(9,minmax(0,1fr));gap:10px;padding:10px 12px 12px;border:1px solid rgba(148,180,220,.28);border-radius:18px;background:linear-gradient(145deg,rgba(32,48,72,.88),rgba(18,30,49,.82));box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:88px;padding:12px 6px;
+  border-radius:18px;border:1px solid rgba(160,190,255,.28);cursor:pointer;color:#DCE7FA;font:inherit;font-weight:800;font-size:14px;line-height:1.25;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+  box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.10);transition:transform .15s,box-shadow .15s,background .15s}
+.card:hover{transform:translateY(-2px);border-color:rgba(160,210,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06))}
+.card .ic{width:36px;height:36px;display:block}.card .ic svg{width:100%;height:100%;display:block}
+.card .tx{text-align:center}
+.card.on{color:#fff;border-color:#7DE3FF;background:linear-gradient(150deg,#2563EB 0%,#06B6D4 100%);
+  box-shadow:0 0 24px rgba(34,211,238,.55),0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+.card.on::after{content:"";position:absolute;top:6px;left:50%;width:30px;height:4px;margin-left:-15px;border-radius:4px;background:#CFFAFE;box-shadow:0 0 10px #67E8F9}
+@media (max-width:900px){#nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{min-height:84px;padding:10px 4px;gap:6px;border-radius:14px;font-size:12.5px}
+  .card .ic{width:28px;height:28px}}
+</style>
+<div id="nav"></div>
+<script>
+(function(){
+  var LABELS=__LABELS__, BODIES=["<path d=\"M3 3v18h18\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>", "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4M12 16h4M8 11h.01M8 16h.01\"/>", "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>", "<path d=\"m7.5 4.27 9 5.15\"/><path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>", "<path d=\"M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1\"/><path d=\"M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76\"/><path d=\"M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6\"/><path d=\"M12 10v4M12 2v3\"/>", "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>", "<path d=\"M5 12h14M12 5v14\"/>", "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>", "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>"], COLORS=["#38BDF8", "#F87171", "#FB7185", "#FBBF24", "#2DD4BF", "#A78BFA", "#4ADE80", "#FBBF24", "#A5B4FC"];
+  var pdoc; try{ pdoc=window.parent.document; void pdoc.body; }catch(e){ return; }
+  var nav=document.getElementById('nav'), cards=[], built=false, last=-1, lastH=0;
+  function findList(){
+    var lists=pdoc.querySelectorAll('[role="tablist"]');
+    for(var i=0;i<lists.length;i++){
+      var b=lists[i].querySelectorAll('button[role="tab"]');
+      if(b.length===LABELS.length && (b[0].textContent||'').trim().indexOf(LABELS[0])===0) return lists[i];
+    }
+    return null;
+  }
+  function svg(i,sel){
+    var col=sel?'#FFFFFF':COLORS[i%COLORS.length];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="'+col+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+BODIES[i%BODIES.length]+'</svg>';
+  }
+  function setActive(a){ cards.forEach(function(c,i){ var on=(i===a); c.classList.toggle('on',on); c.querySelector('.ic').innerHTML=svg(i,on); }); }
+  function build(){
+    LABELS.forEach(function(l,i){
+      var c=document.createElement('button'); c.type='button'; c.className='card';
+      c.innerHTML='<span class="ic"></span><span class="tx"></span>';
+      c.querySelector('.tx').textContent=l; c.querySelector('.ic').innerHTML=svg(i,false);
+      c.addEventListener('click',function(){
+        var list=findList(); if(!list) return;
+        var bs=list.querySelectorAll('button[role="tab"]'); if(bs[i]) bs[i].click(); last=i; setActive(i);
+      });
+      nav.appendChild(c); cards.push(c);
+    });
+    nav.style.display='grid';
+  }
+  function hideNative(list){
+    if(!pdoc.getElementById('bsu-nav-style')){
+      var st=pdoc.createElement('style'); st.id='bsu-nav-style';
+      st.textContent='[data-bsu-nav="1"]{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}';
+      pdoc.head.appendChild(st);
+    }
+    list.setAttribute('data-bsu-nav','1');
+  }
+  function tick(){
+    var list=findList(); if(!list) return;
+    hideNative(list);
+    if(!built){ build(); built=true; }
+    var bs=list.querySelectorAll('button[role="tab"]'), a=-1;
+    for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute('aria-selected')==='true'){ a=i; break; } }
+    if(a>=0 && a!==last){ last=a; setActive(a); }
+    var h=nav.offsetHeight+8;
+    if(h!==lastH){ lastH=h; try{ window.frameElement.style.height=h+'px'; }catch(e){} }
+  }
+  setInterval(tick,400); tick();
+})();
+</script>'''
+
+
+def nav_bar(labels):
+    """ট্যাবের ওপরে আইকন-কার্ড বার। কার্ডে চাপলে আসল ট্যাব নিজে চাপা হয়। কিছু ব্যর্থ হলে আসল ট্যাবই (CSS-সাজানো) থাকে।"""
+    try:
+        import streamlit.components.v1 as components
+        components.html(NAV_HTML.replace("__LABELS__", json.dumps(labels, ensure_ascii=False)), height=118, scrolling=False)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 labels = ["Production", "Daily Report", "Target vs Output", "Batch Release", "Export Order", "Below 45 Days"]
 _pend_n = 0
 if is_admin:
@@ -1753,6 +1868,7 @@ if is_admin:
         except Exception:  # noqa: BLE001
             _pend_n = 0
     labels += ["নতুন এন্ট্রি", "ডেটা", "ইউজার" + (f" 🔴{_pend_n}" if _pend_n else "")]
+nav_bar(labels)
 tabs = st.tabs(labels)
 t1, t_dr, t2, t3, t_ex, t_b45 = tabs[0], tabs[1], tabs[2], tabs[3], tabs[4], tabs[5]
 
@@ -2409,8 +2525,16 @@ def b45_table_html(d, height=680):
 
 def render_b45(B):
     if B is None or B.empty:
-        st.info("Below 45 Days Product Status ফাইলটা আপলোড করুন (বা GitHub-এর data ফোল্ডারে দিন)। "
-                "ফাইলের নামের তারিখ বদলালেও নতুন ফাইল আগেরটার জায়গায় বসে যাবে।")
+        st.markdown(
+            '<div style="background:#16305F;border:2px dashed #FFB020;border-radius:14px;padding:18px 20px;color:#FFFFFF;line-height:1.7">'
+            '<div style="font-size:1.15rem;font-weight:800;color:#FFB020">⏳ এখনো Below 45 Days এর ফাইল দেওয়া হয়নি</div>'
+            '<div>বাঁ পাশের <b>📁 ডেটা ফাইল</b> বক্সে হলুদ <b>Upload</b> বোতাম চেপে '
+            '<b>Below 45 days Product status</b> Excel ফাইলটা দিন। সেভ হলেই এখানে তালিকা চলে আসবে।</div>'
+            '<div style="opacity:.9;margin-top:6px">পরে ফাইলের নামের তারিখ বদলে নতুন ফাইল দিলে সেটা আগেরটার জায়গায় বসে যাবে।</div>'
+            '</div>', unsafe_allow_html=True)
+        st.caption("Admin হলে সাইডবারের 📁 ডেটা ফাইল থেকে Below 45 Days Excel আপলোড করুন। Header-এ Product Code এবং Day Coverage থাকতে হবে।")
+        if st.session_state.get("errs"):
+            st.caption("ফাইল পড়ার সময় কোনো সমস্যা হলে বাম পাশের সতর্কবার্তায় বিস্তারিত দেখুন।")
         return
     asof = str(B["As Of"].dropna().iloc[0]) if B["As Of"].notna().any() else ""
     summ = str(B["File Summary"].dropna().iloc[0]) if B["File Summary"].notna().any() else ""
