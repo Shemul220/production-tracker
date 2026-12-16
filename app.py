@@ -1158,8 +1158,23 @@ div[data-testid="stPlotlyChart"] {background: linear-gradient(160deg,#122A55,#0E
 div[data-testid="stDataFrame"] {border-radius: 12px; border: 1px solid rgba(90,140,230,.28); overflow:hidden;
       box-shadow: 0 4px 14px rgba(0,0,0,.30);}
 /* ট্যাব: আইকন ওপরে + নাম নিচে, কাচের মতো কার্ড; বাছাই করা ট্যাব নীল-সবুজ আভায় জ্বলজ্বলে */
-html body [role="tablist"] {display:grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 12px; padding: 8px 2px 14px; overflow: visible; height:auto;}
-html body [role="tablist"] > div:not(:has(button)), html body div[data-baseweb="tab-highlight"], html body div[data-baseweb="tab-border"] {display:none;}
+/* Streamlit native tabs — keep the tab list and its buttons visible on mobile/desktop */
+html body div[data-testid="stTabs"] [role="tablist"],
+html body div[data-testid="stTabs"] [data-baseweb="tab-list"],
+html body [role="tablist"] {
+  display:grid !important;
+  grid-template-columns:repeat(auto-fit,minmax(112px,1fr)) !important;
+  gap:10px !important; padding:10px 2px 16px !important;
+  overflow:visible !important; height:auto !important;
+  visibility:visible !important; opacity:1 !important;
+}
+html body div[data-baseweb="tab-highlight"],
+html body div[data-baseweb="tab-border"] {display:none !important;}
+html body div[data-testid="stTabs"] button[role="tab"],
+html body button[role="tab"] {
+  display:flex !important; visibility:visible !important; opacity:1 !important;
+  min-height:88px !important; white-space:normal !important;
+}
 html body button[role="tab"] {position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
       gap: 9px; height:auto; min-height: 96px; padding: 14px 8px; border-radius: 18px; margin:0;
       background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
@@ -1168,7 +1183,7 @@ html body button[role="tab"] {position:relative; display:flex; flex-direction:co
 html body button[role="tab"]:hover {transform: translateY(-2px); border-color: rgba(160,210,255,.7);
       background: linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,.06));}
 html body button[role="tab"] p, html body button[role="tab"] div {margin:0; text-align:center; font-size: 1.02rem; font-weight: 800;
-      color:#DCE7FA; letter-spacing:.2px; line-height:1.2;}
+      color:#DCE7FA !important; letter-spacing:.2px; line-height:1.2; visibility:visible !important;}
 html body button[role="tab"][aria-selected="true"] {background: linear-gradient(150deg, #2563EB 0%, #06B6D4 100%);
       border-color: #7DE3FF; box-shadow: 0 0 24px rgba(34,211,238,.55), 0 8px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.35);}
 html body button[role="tab"][aria-selected="true"] p, html body button[role="tab"][aria-selected="true"] div {color:#FFFFFF;}
