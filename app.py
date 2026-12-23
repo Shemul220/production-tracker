@@ -1219,7 +1219,7 @@ button[data-baseweb="tab"] {
   justify-content:center !important;
   gap:7px !important;
   min-width:0 !important;
-  min-height:88px !important;
+  min-height:96px !important;
   height:auto !important;
   width:100% !important;
   padding:12px 5px !important;
@@ -1238,39 +1238,39 @@ button[data-baseweb="tab"] {
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(1),
 div[data-testid="stTabs"] [role="tab"]:nth-child(1),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(1),
-button[role="tab"]:nth-child(1) {background:linear-gradient(145deg,#1d4ed8,#2563eb) !important;border:1px solid #60a5fa !important;}
+button[role="tab"]:nth-child(1) {background:linear-gradient(145deg,#1d4ed8,#1d4ed8) !important;border:1px solid #60a5fa !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(2),
 div[data-testid="stTabs"] [role="tab"]:nth-child(2),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(2),
-button[role="tab"]:nth-child(2) {background:linear-gradient(145deg,#0f766e,#0d9488) !important;border:1px solid #5eead4 !important;}
+button[role="tab"]:nth-child(2) {background:linear-gradient(145deg,#0f766e,#0f766e) !important;border:1px solid #5eead4 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(3),
 div[data-testid="stTabs"] [role="tab"]:nth-child(3),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(3),
-button[role="tab"]:nth-child(3) {background:linear-gradient(145deg,#92400e,#d97706) !important;border:1px solid #fcd34d !important;}
+button[role="tab"]:nth-child(3) {background:linear-gradient(145deg,#92400e,#b45309) !important;border:1px solid #fcd34d !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(4),
 div[data-testid="stTabs"] [role="tab"]:nth-child(4),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(4),
-button[role="tab"]:nth-child(4) {background:linear-gradient(145deg,#6d28d9,#8b5cf6) !important;border:1px solid #c4b5fd !important;}
+button[role="tab"]:nth-child(4) {background:linear-gradient(145deg,#6d28d9,#7c3aed) !important;border:1px solid #c4b5fd !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(5),
 div[data-testid="stTabs"] [role="tab"]:nth-child(5),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(5),
-button[role="tab"]:nth-child(5) {background:linear-gradient(145deg,#9f1239,#e11d48) !important;border:1px solid #fda4af !important;}
+button[role="tab"]:nth-child(5) {background:linear-gradient(145deg,#9f1239,#be123c) !important;border:1px solid #fda4af !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(6),
 div[data-testid="stTabs"] [role="tab"]:nth-child(6),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(6),
-button[role="tab"]:nth-child(6) {background:linear-gradient(145deg,#155e75,#0891b2) !important;border:1px solid #67e8f9 !important;}
+button[role="tab"]:nth-child(6) {background:linear-gradient(145deg,#155e75,#0e7490) !important;border:1px solid #67e8f9 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(7),
 div[data-testid="stTabs"] [role="tab"]:nth-child(7),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(7),
-button[role="tab"]:nth-child(7) {background:linear-gradient(145deg,#166534,#16a34a) !important;border:1px solid #86efac !important;}
+button[role="tab"]:nth-child(7) {background:linear-gradient(145deg,#166534,#15803d) !important;border:1px solid #86efac !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(8),
 div[data-testid="stTabs"] [role="tab"]:nth-child(8),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(8),
-button[role="tab"]:nth-child(8) {background:linear-gradient(145deg,#334155,#64748b) !important;border:1px solid #cbd5e1 !important;}
+button[role="tab"]:nth-child(8) {background:linear-gradient(145deg,#334155,#475569) !important;border:1px solid #cbd5e1 !important;}
 div[data-testid="stTabs"] button[data-baseweb="tab"]:nth-child(9),
 div[data-testid="stTabs"] [role="tab"]:nth-child(9),
 div[data-testid="stTabs"] [data-baseweb="tab"]:nth-child(9),
-button[role="tab"]:nth-child(9) {background:linear-gradient(145deg,#9a3412,#ea580c) !important;border:1px solid #fdba74 !important;}
+button[role="tab"]:nth-child(9) {background:linear-gradient(145deg,#9a3412,#c2410c) !important;border:1px solid #fdba74 !important;}
 div[data-testid="stTabs"] [role="tab"] *,
 div[data-testid="stTabs"] button[data-baseweb="tab"] *,
 button[role="tab"] *,
@@ -1278,9 +1278,11 @@ button[data-baseweb="tab"] * {
   color:inherit !important;
   text-align:center !important;
   white-space:normal !important;
-  font-size:12px !important;
-  font-weight:750 !important;
+  font-size:15px !important;
+  font-weight:800 !important;
   line-height:1.25 !important;
+  text-shadow:0 1px 3px rgba(0,0,0,.55) !important;
+  letter-spacing:.2px !important;
   opacity:1 !important;
 }
 div[data-testid="stTabs"] [role="tab"][aria-selected="true"],
@@ -1291,7 +1293,7 @@ button[data-baseweb="tab"][aria-selected="true"] {
   border:3px solid #FFFFFF !important;
   outline:3px solid #FACC15 !important;
   outline-offset:1px !important;
-  background:linear-gradient(145deg,#1D4ED8 0%,#06B6D4 100%) !important;
+  background:linear-gradient(145deg,#1D4ED8 0%,#0E7490 100%) !important;
   box-shadow:0 0 0 4px rgba(250,204,21,.22),0 0 24px rgba(34,211,238,.75),0 9px 20px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.4) !important;
   transform:translateY(-3px) !important;
 }
@@ -1371,12 +1373,43 @@ div[data-baseweb="tab-border"] {display:none !important;}
     min-height:82px !important;padding:10px 3px !important;border-radius:13px !important;
   }
   div[data-testid="stTabs"] [role="tab"] *,
-  button[role="tab"] *,button[data-baseweb="tab"] * {font-size:11px !important;}
+  button[role="tab"] *,button[data-baseweb="tab"] * {font-size:12.5px !important;}
   div[data-testid="stTabs"] button[data-baseweb="tab"]::before,
   button[role="tab"]::before,button[data-baseweb="tab"]::before {font-size:22px !important;}
 }
 </style>
 """, unsafe_allow_html=True)
+
+
+LIGHT_CSS = """
+<style>
+/* হালকা গোলাপি-কমলা ব্যাকগ্রাউন্ড: কার্ড/ব্যানার গাঢ়ই থাকে, বাইরের লেখা গাঢ় রঙের */
+.stApp {background: linear-gradient(135deg,#FFEFE0 0%,#FFE1EA 48%,#FFF1DC 100%) !important; color:#1F2937;}
+header[data-testid="stHeader"], header[data-testid="stHeader"] * {color:#7C2D12 !important; fill:#7C2D12 !important;}
+.stApp, .stApp p, .stApp label, .stApp span, .stApp li, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {color:#1F2937;}
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] * {color:#4B5563 !important;}
+.stApp [data-testid="stMarkdownContainer"] a {color:#C2410C;}
+/* সেকশন হেডার */
+.sec {color:#7C2D12 !important; background: linear-gradient(90deg, rgba(251,146,60,.38), rgba(251,146,60,0)) !important;}
+.sec span, .sec b {color:#C2410C !important;}
+/* সাইডবার গাঢ় থাকে — লেখা হালকা */
+.stApp section[data-testid="stSidebar"] p, .stApp section[data-testid="stSidebar"] label,
+.stApp section[data-testid="stSidebar"] span, .stApp section[data-testid="stSidebar"] h3,
+.stApp section[data-testid="stSidebar"] h4, .stApp section[data-testid="stSidebar"] li,
+.stApp section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] * {color:#E6EEFB !important;}
+.stApp section[data-testid="stSidebar"] .stButton > button p {color:#0B1730 !important;}
+/* ফর্ম ও এক্সপান্ডার হালকা কার্ড */
+div[data-testid="stForm"] {background: rgba(255,255,255,.72) !important; border: 1px solid #F5B38A !important;}
+div[data-testid="stExpander"] {background: rgba(255,255,255,.55); border: 1px solid #F5B38A; border-radius: 12px;}
+.stApp section[data-testid="stSidebar"] div[data-testid="stForm"] {background: rgba(15,36,71,.6) !important; border-color: rgba(90,140,230,.30) !important;}
+.stApp section[data-testid="stSidebar"] div[data-testid="stExpander"] {background: transparent; border-color: rgba(90,140,230,.30);}
+/* কার্ড ও নেভিগেশনের ছায়া নরম */
+.hero, .kpi, div[data-testid="stPlotlyChart"] {box-shadow: 0 8px 22px rgba(124,45,18,.20) !important;}
+.hero, .kpi {border-color: rgba(255,176,32,.45) !important;}
+</style>
+"""
+if st.session_state.get("light_bg", True):
+    st.markdown(LIGHT_CSS, unsafe_allow_html=True)
 
 
 def _full_number_axes(fig):
@@ -1806,6 +1839,7 @@ def save_mt():
 uploads = []
 with st.sidebar:
     st.markdown("### 🏭 BSU Tracker")
+    st.toggle("🌸 হালকা ব্যাকগ্রাউন্ড", value=True, key="light_bg")
     if LOGIN_ON:
         st.caption(f"👤 {st.session_state.get('username', '')} · " + ("Admin" if is_admin else "Viewer"))
         if st.button("Logout"):
